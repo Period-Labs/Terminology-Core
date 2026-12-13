@@ -72,47 +72,54 @@ Request: `concept` (key or id), `tenant?`, `locale`, `contexts[]` (most specific
 The algorithm is deterministic. The first match wins.
 
 ```
-locales = truncation_chain(requested) ++ truncation_chain(default_locale)   (deduplicated)
-scopes  = [(tenant, ctx) for ctx in contexts] ++ [(tenant, ∅)]             (only when tenant given)
-       ++ [(standard, ctx) for ctx in contexts] ++ [(standard, ∅)]
+requested = truncation_chain(locale)                          # ja-JP → [ja-JP, ja]
+default   = truncation_chain(default_locale) − requested
+tenant_scopes   = [(tenant, ctx) for ctx in contexts] ++ [(tenant, ∅)]     (only when tenant given)
+standard_scopes = [(standard, ctx) for ctx in contexts] ++ [(standard, ∅)]
 forms   = default            → [default]
           short              → [short, default]
           plural(count, loc) → [plural.<cldr(loc,count)>, plural.other, default]
 
-for locale in locales:
-  for scope in scopes:
-    for form in forms(locale):
-      slot = (scope, locale, concept, use, form)
-      if slot is CONFLICT: warn conflict_skipped; continue
-      if slot has label:   return it
+path  = [(requested,      scope, l) for scope in tenant_scopes ++ standard_scopes for l in requested]
+     ++ [(default_locale, scope, l) for scope in standard_scopes                 for l in default]
+
+for (phase, scope, locale) in path:
+  for form in forms(locale):
+    slot = (scope, locale, concept, use, form)
+    if slot is CONFLICT: warn conflict_skipped; continue
+    if slot has label:   return it, with source.phase = phase
 return status=missing
 ```
 
-The precedence follows from the loops:
+The precedence follows from the path:
 
-1. **Locale beats scope.** A standard label in the requested language beats a tenant label in another language, because the reader must be able to read it. The default locale is the last resort.
-2. **Tenant beats standard.** Within the tenant and within the standard layer, a context-specific label beats a general one. This gives "business-specific > organization-wide > standard", as Operation #3 asks.
-3. **Scope beats form.** A tenant's own word in its default form beats a standard short form. The organization's vocabulary matters more than brevity.
+1. **The requested language comes first.** Every scope is tried in the requested language before the default locale is considered, so a standard label the reader can read beats a tenant label in another language.
+2. **Within the requested language, scope beats region.** The scope loop is outside the truncation loop. A tenant's `ja` label beats a standard `ja-JP` label for a `ja-JP` reader, so adding a regional standard label can never hide an organization's own word. Inside one scope, the more specific tag (`ja-JP`) still beats the shorter one (`ja`).
+3. **Tenant beats standard, context beats general.** This gives "business-specific > organization-wide > standard", as Operation #3 asks.
+4. **Scope beats form.** A tenant's own word in its default form beats a standard short form. The organization's vocabulary matters more than brevity.
+5. **The default locale shows the standard display.** When nothing exists in the requested language, only the standard layer is consulted in the default locale (Owner direction, Issue #1, 2026-12-14; Operation #3 "既定 locale の標準表示"). A tenant label in the default locale is not used for a reader of another language. If the standard layer has no default-locale label either, the result is `missing`. A reader whose requested locale *is* the default locale (or a regional variant of it) is in phase 1 and gets the tenant's words.
 
 Rules:
 
-- **No cross-tenant fallback.** The scope chain only ever holds the requested tenant and the standard layer. An unknown tenant id gets standard labels only. The response does not say whether a tenant exists.
+- **No cross-tenant fallback.** The path only ever holds the requested tenant and the standard layer. An unknown tenant id gets standard labels only. The response does not say whether a tenant exists.
 - **Same-rank conflict is refused.** If two packs supply different values for the same slot, the slot is marked as a conflict. Validation reports it as an error. The resolver skips the slot and returns the warning `conflict_skipped`; it never picks one value at random. Identical duplicates are not a conflict.
-- **Fallback to the default locale walks the full scope chain.** At that point the tenant label is still the best description of the tenant's meaning. *Difference from the Operation #3 example:* that example asks for "the standard display in the default locale". In practice the result differs only when the tenant has a label in the default locale. Operation can get standard-only behaviour by not supplying tenant labels in the default locale. If Operation wants this as an option, it can come later as a resolver policy.
 - **Use never falls back.** If an action label is missing, the result is `missing`. It is never built from a noun.
-- **The result** reports `status`, `text`, `locale`, `direction`, `use`, the `form` actually used, `source` (`layer`, `tenant`, `context`, `pack`, `version`, `rank`), `fallback` flags (`locale`, `locale_truncated`, `form`, `scope`, `context`), `warnings`, `concept` (`key`, `id`, `kind`, `status`) and `snapshot`.
+- **The result** reports `status`, `text`, `locale`, `direction`, `use`, the `form` actually used, `source` (`layer`, `tenant`, `context`, `pack`, `version`, `phase`, `rank`), `fallback` flags (`locale`, `locale_truncated`, `form`, `scope`, `context`), `warnings`, `concept` (`key`, `id`, `kind`, `status`) and `snapshot`.
 
 ### Invalid and missing values
 
 | Case | Behaviour |
 |---|---|
-| Malformed request (locale, tenant, context, key syntax, form, or plural without count) | Error `invalid_request`. Nothing is resolved. |
+| Malformed request (locale, tenant, context, key syntax, `use` value, form, or plural without count) | Error `invalid_request`. Nothing is resolved. Request syntax is checked before the concept is looked up. |
 | Use not allowed for the kind | Error `use_not_allowed`. |
 | Unknown concept | `status: unknown_concept`, `text: null`, `display_fallback: <requested ref>`. |
 | No label anywhere on the chain | `status: missing`, `text: null`, `display_fallback: <key>`. The consumer decides how to show it. |
 | Invalid label in a dictionary | The entry is dropped at load time with an error diagnostic. Resolution falls back as if the entry were never set. `validate` exits non-zero, and strict loading raises. |
 | Structurally invalid pack | The whole pack is dropped with a diagnostic. |
 | Two different packs with the same `pack@version` | Both are dropped (`duplicate_pack_version`). An identical file loaded twice only gives a warning. |
+| Unknown field in a concept, label or alias (e.g. `contxt`) | The entry is dropped with the error `unknown_entry_field`. It is never read as if the field were absent, because that would widen a context-specific label to the whole scope. |
+| Tenant pack whose id does not start with `<tenant>.` | The pack is dropped (`pack_tenant_mismatch`). A tenant cannot publish under another tenant's pack id. |
+| Versions of one pack id that disagree on layer or tenant | Every version of that id is dropped (`pack_identity_changed`); the highest version is never chosen. A pin on it is refused. |
 | `deprecated` concept | Resolves normally, with warning `concept_deprecated` and `replaced_by`. |
 | `retired` concept | Resolves, so historical records can still be shown, with warning `concept_retired`. It is left out of search unless `include_retired` is set. Consumers must not offer it as an input choice. |
 
@@ -120,7 +127,7 @@ Rules:
 
 - Locales use a subset of BCP 47 and are put into canonical case (`en-us` → `en-US`). Fallback truncates the tag: `zh-Hant-TW` → `zh-Hant` → `zh`. There is no likely-subtags mapping in the MVP.
 - Plural categories follow CLDR for non-negative integers, for `ja`/`zh`/`ko`… (other), `en`/`de`/… (one/other), `fr` (0 and 1 are one), `ar` (six categories) and `he`. Any other language gets `other`. The form chain still ends at `plural.other` and then `default`.
-- `direction` (`ltr` or `rtl`) comes from the script subtag, or from the language when there is no script tag. The output helpers wrap labels and parameters in `<bdi>` (HTML), or in FSI/PDI (plain text, only when a parameter contains RTL characters).
+- `direction` (`ltr` or `rtl`) comes from the script subtag, or from the language when there is no script tag. The output helpers wrap labels and parameters in `<bdi>` (HTML), or in FSI/PDI (plain text, every parameter, whatever its script).
 - Labels must be in Unicode NFC, must not be empty, and must not have leading or trailing whitespace. They must not contain controls (Cc), format characters (Cf) other than ZWJ and ZWNJ, private use characters, surrogates, unassigned code points, or line and paragraph separators. All bidi embeddings, overrides and isolates are rejected. Isolation is added only when output is rendered.
 - Length limits are in code points: noun 64, noun short 24, action 40, action short 24, message 400, alias 64, definition 1000, query 100, message parameter 200. Limiting by grapheme clusters is left to consumers.
 - A message is a whole sentence for each locale and tenant, with `{name}` placeholders. Placeholders must be declared in the concept's `params`. Any other brace is invalid. Parameter values are plain text, are never parsed again, and must be strings or integers without forbidden characters.
@@ -172,4 +179,5 @@ These findings come from reading each repository on 2026-12-14. Nothing in those
 | The same key returns different labels for 2 organizations × 2 languages × 2 contexts | `test-vectors/resolution.json` `accept-*` (8 cases) |
 | Internal id, meaning and references are kept after a dictionary change | `resolution.json` `org-dna-ja-pinned-v1`, `term invariance`, `tests/test_core.py::test_id_and_meaning_survive_dictionary_change` |
 | Vectors for conflict, invalid values, undefined values, tenant isolation, version pinning and grammatical use | `isolation-and-validation.json`, `resolution.json`, `search.json`, `output-safety.json`, `compatibility.json` |
+| Default-locale fallback shows the standard display (Owner direction 2026-12-14) | `resolution.json` `locale-to-default`, `default-locale-*`; contract §3 "Lookup precedence" |
 | Operation can develop with a local adapter before the core is finished | `docs/guides/operation-integration-runbook.md` |

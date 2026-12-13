@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "std.null-fields",
+  "version": "1.0.0",
+  "layer": "standard",
+  "labels": [
+    {
+      "concept": "operation.org.community",
+      "locale": "ja",
+      "context": null,
+      "value": "ヌル文脈"
+    }
+  ]
+}

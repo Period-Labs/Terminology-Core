@@ -78,7 +78,7 @@ def cmd_resolve(args) -> int:
                  f"use={r['use']} form={r['form']}\n  source={s['layer']}"
                  f"{'/' + s['tenant'] if s['tenant'] else ''}"
                  f"{' ctx=' + s['context'] if s['context'] else ''} "
-                 f"{s['pack']}@{s['version']} rank={s['rank']}\n  snapshot={r['snapshot']}")
+                 f"{s['pack']}@{s['version']} phase={s['phase']} rank={s['rank']}\n  snapshot={r['snapshot']}")
         if r["warnings"]:
             human += "\n  warnings=" + json.dumps(r["warnings"], ensure_ascii=False)
     else:

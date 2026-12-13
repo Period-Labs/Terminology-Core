@@ -62,7 +62,7 @@ terminology/
   concepts/operation.concepts.json         layer=concepts, namespaces=["operation"]
   dictionaries/standard/operation.ja.json  layer=standard
   dictionaries/standard/operation.en.json
-  dictionaries/org-dna/operation.json      layer=tenant, tenant=<DNA tenant id>
+  dictionaries/org-dna/operation.json      layer=tenant, tenant=<DNA tenant id>, pack=<DNA tenant id>.operation
 ```
 
 Use `examples/` in this repository as a template. Copy it, rename the packs, and replace the sample wording with wording Operation has approved. Rules:
@@ -71,6 +71,9 @@ Use `examples/` in this repository as a template. Copy it, rename the packs, and
 - **Separate display units.** Use a separate action concept for button labels (`operation.action.commit` → 「コミットする」). Never build them as noun + する.
 - **Whole-sentence messages.** Notifications are message concepts with `params`. Write one whole sentence per locale and per tenant.
 - **Scoped wording.** Wording that applies only to one context, such as Chapter instead of Community, goes in `context` (`type:chapter`). It does not go in the tenant-wide label.
+- **Standard default-locale labels for every concept.** A reader whose language has no label gets the **standard** label in the default locale, never the tenant's (contract §3, "Lookup precedence"). Give every non-retired concept a general standard label in the default locale; `validate` warns with `no_standard_default_label` otherwise.
+- **Tenant pack ids start with the tenant id.** `pack` must be `<tenant>.<name>`, for example `org.dna-sample.operation`. A pack id never moves between tenants or layers.
+- **Only documented fields.** Concept, label and alias objects are closed. A misspelt field (`contxt`) rejects the entry instead of silently widening it.
 
 ### 2. Validate in CI
 
@@ -126,6 +129,8 @@ Rules for consumers:
 - Escape every label and every message part when rendering, or use the `render` helpers.
 - Use the same resolver and the same snapshot for screens and for notifications in one request.
 - Treat `status: missing` as a configuration defect. Show `display_fallback` or a neutral placeholder, and report it.
+- Lookup order for a tenant user: business context → organization-wide → standard, first in the user's language (region before base tag inside each step, for example `ja-JP` then `ja`), then the **standard** label in the default locale. `source.phase` (`requested` or `default_locale`), `source.pack` and `source.version` say which one was shown.
+- Plain-text output (mail, push) wraps every parameter in FSI … PDI. Keep those characters; they are invisible.
 
 ### 4. Migrate from the local adapter to the shared core
 
@@ -159,4 +164,6 @@ Expected results:
 - **Validation fails after a dictionary edit.** Run `term validate --json` and fix the reported `path`. Entries that fail are skipped at runtime, so the display falls back to the next label. It does not crash.
 - **The new dictionary displays wrongly in production.** Pin the previous version (`"pins": {"<pack>": "<previous>"}`) and reload. Nothing else changes, because ids and data are not affected.
 - **`label_conflict`.** Two packs of one tenant supply different text at the same rank. Remove one of them. Until then, the resolver ignores both and falls back.
+- **`unknown_entry_field`.** Fix the field name at the reported `path`. Until then that entry is ignored and the display falls back.
+- **`pack_tenant_mismatch` or `pack_identity_changed`.** Rename the pack id to `<tenant>.<name>`, or remove the stray version. Until then the affected pack (all of its versions, for `pack_identity_changed`) is not used and the display falls back to the standard labels.
 - **`compat` reports `concept_removed` or `concept_id_changed`.** Restore the concept. Mark it `deprecated` or `retired` with `replaced_by` instead of deleting it.

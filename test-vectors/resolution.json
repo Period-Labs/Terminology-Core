@@ -308,7 +308,7 @@
     },
     {
       "id": "locale-to-default",
-      "description": "falls to the default locale (ja); tenant label still preferred within that locale",
+      "description": "falls to the default locale (ja); only the standard layer is consulted there (Owner 2026-12-14: standard display), even though the tenant has a ja label",
       "op": "resolve",
       "args": {
         "concept": "operation.assignment.commitment",
@@ -316,9 +316,14 @@
         "locale": "fr-CA"
       },
       "expect": {
-        "text": "コミットメント",
+        "text": "担当引受",
         "locale": "ja",
-        "fallback.locale": true
+        "source.layer": "standard",
+        "source.tenant": null,
+        "source.phase": "default_locale",
+        "fallback.locale": true,
+        "fallback.scope": true,
+        "concept.id": "opc-0007"
       }
     },
     {
@@ -584,6 +589,171 @@
       "expect": {
         "source.pack": "std.operation.ja",
         "source.version": "1.0.0"
+      }
+    },
+    {
+      "id": "default-locale-standard-only-context",
+      "description": "B R1 repro: tenant+context label in the default locale is not used for a fr reader; standard label is",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.dna-sample",
+        "locale": "fr",
+        "contexts": [
+          "type:chapter"
+        ]
+      },
+      "expect": {
+        "text": "コミュニティ",
+        "source.layer": "standard",
+        "source.phase": "default_locale",
+        "fallback.locale": true
+      }
+    },
+    {
+      "id": "default-locale-is-requested-keeps-tenant",
+      "description": "when the reader asks for the default locale itself, the tenant label applies (requested phase)",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.dna-sample",
+        "locale": "ja",
+        "contexts": [
+          "type:chapter"
+        ]
+      },
+      "expect": {
+        "text": "チャプター",
+        "source.layer": "tenant",
+        "source.phase": "requested",
+        "fallback.locale": false
+      }
+    },
+    {
+      "id": "default-locale-region-of-default-keeps-tenant",
+      "description": "ja-JP truncates to ja inside the requested phase, so the tenant label still applies",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.dna-sample",
+        "locale": "ja-JP"
+      },
+      "expect": {
+        "text": "コミットメント",
+        "source.layer": "tenant",
+        "source.phase": "requested",
+        "fallback.locale": false,
+        "fallback.locale_truncated": true
+      }
+    },
+    {
+      "id": "requested-locale-tenant-beats-default-locale",
+      "description": "a tenant label in the requested locale (en) is used before any default-locale fallback",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.harbor-sample",
+        "locale": "en-GB",
+        "contexts": [
+          "type:chapter"
+        ]
+      },
+      "expect": {
+        "source.layer": "tenant",
+        "source.tenant": "org.harbor-sample",
+        "locale": "en",
+        "source.phase": "requested",
+        "text": "Circle"
+      }
+    },
+    {
+      "id": "scope-before-region-tenant",
+      "description": "B R2: within the same language the scope chain is outer, so the tenant's ja label beats a standard ja-JP label",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/regional"
+        ]
+      },
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.dna-sample",
+        "locale": "ja-JP"
+      },
+      "expect": {
+        "text": "コミットメント",
+        "source.layer": "tenant",
+        "locale": "ja",
+        "fallback.locale_truncated": true
+      }
+    },
+    {
+      "id": "scope-before-region-tenant-context",
+      "description": "B R2 repro: tenant+context ja label beats standard ja-JP",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/regional"
+        ]
+      },
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.dna-sample",
+        "locale": "ja-JP",
+        "contexts": [
+          "type:chapter"
+        ]
+      },
+      "expect": {
+        "text": "チャプター",
+        "source.layer": "tenant"
+      }
+    },
+    {
+      "id": "region-before-base-same-scope",
+      "description": "inside one scope the more specific locale still wins: standard ja-JP beats standard ja",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/regional"
+        ]
+      },
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "locale": "ja-JP"
+      },
+      "expect": {
+        "text": "担当引受（JP）",
+        "source.layer": "standard",
+        "locale": "ja-JP",
+        "fallback.locale_truncated": false
+      }
+    },
+    {
+      "id": "region-standard-when-tenant-lacks-concept",
+      "description": "tenant has no label for this concept: standard ja-JP is used before standard ja",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/regional"
+        ]
+      },
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.dna-sample",
+        "locale": "ja-JP"
+      },
+      "expect": {
+        "text": "コミュニティ（JP）",
+        "source.layer": "standard"
       }
     }
   ]

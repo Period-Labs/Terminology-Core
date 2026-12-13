@@ -49,7 +49,8 @@ JSON Schema: [`dictionary.schema.json`](dictionary.schema.json). UTF-8 JSON, at 
 
 | Field | Rule |
 |---|---|
-| `layer` | `concepts` (defines concepts, requires `namespaces`), `standard` (labels and aliases, no tenant), `tenant` (labels and aliases, requires `tenant`) |
+| `layer` | `concepts` (defines concepts, requires `namespaces` and `concepts`), `standard` (labels and aliases; the `tenant` field must be absent, not even `null`), `tenant` (labels and aliases, requires `tenant`) |
+| `pack` | `^[a-z0-9][a-z0-9._-]{2,99}$`. A `tenant` pack id must start with `<tenant>.` (`pack_tenant_mismatch`). One pack id belongs to exactly one (`layer`, `tenant`); if loaded versions disagree, every version of that id is dropped (`pack_identity_changed`). |
 | concept `key` | `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$`, at most 128 characters, inside a declared namespace |
 | concept `id` | `^[a-z0-9][a-z0-9_-]{2,63}$`, unique, never reused |
 | concept `kind` / `status` | `entity\|role\|state\|action\|message` / `active\|deprecated\|retired` |
@@ -58,6 +59,9 @@ JSON Schema: [`dictionary.schema.json`](dictionary.schema.json). UTF-8 JSON, at 
 | `context` | `^[a-z][a-z0-9_.:-]{0,63}$` |
 | `tenant` | `^[a-z0-9][a-z0-9._-]{1,63}$` |
 | `version` | `MAJOR.MINOR.PATCH` |
+| Entry objects | Concept, label and alias objects are **closed**. An unknown field (for example a misspelt `contxt`) rejects that entry with the error `unknown_entry_field`; it is never ignored, because ignoring it would widen a context-specific label to the whole scope. Optional fields are either absent or valid; `null` is not a value (`context: null` is `invalid_context`). Unknown **top-level** fields only give the warning `unknown_field`, as the schema allows them. |
+
+The schema and the loader agree: a pack the schema rejects is always rejected with an error by `validate` (checked by `tests/test_core.py::test_schema_never_more_lenient_than_loader`). The loader additionally enforces semantic rules the schema cannot express.
 
 Text rules: see the spec, "Locale, Unicode and grammar".
 
@@ -93,7 +97,7 @@ Response (`status: resolved`):
   "use": "noun",
   "form": "default",
   "source": {"layer": "tenant", "tenant": "org.dna-sample", "context": null,
-             "pack": "org.dna-sample.operation", "version": "1.1.0", "rank": 2},
+             "pack": "org.dna-sample.operation", "version": "1.1.0", "rank": 2, "phase": "requested"},
   "fallback": {"locale": false, "locale_truncated": false, "form": false, "scope": false, "context": true},
   "warnings": []
 }
@@ -101,7 +105,25 @@ Response (`status: resolved`):
 
 Other statuses: `missing` and `unknown_concept`, both with `text: null` and `display_fallback`. Warnings: `concept_deprecated`, `concept_retired` (with `replaced_by`), and `conflict_skipped` (with `slot`).
 
-`rank` is the 1-based position on the `locale × scope × form` path. It is meant for diagnostics only. Do not store it.
+#### Lookup precedence (normative)
+
+The first label found on this path wins. Each step tries the form chain (`default` → `[default]`; `short` → `[short, default]`; `plural` → `[plural.<cldr(locale,count)>, plural.other, default]`).
+
+1. **Phase `requested`** — scope outer, locale inner:
+   for each scope in `(tenant, ctx₁) … (tenant, ctxₙ), (tenant, ∅), (standard, ctx₁) … (standard, ctxₙ), (standard, ∅)` (tenant scopes only when a tenant is given),
+   for each tag in the truncation chain of the requested locale (`ja-JP` → `ja`).
+2. **Phase `default_locale`** — standard layer only:
+   for each scope in `(standard, ctx₁) … (standard, ctxₙ), (standard, ∅)`,
+   for each tag in the truncation chain of the default locale that is not already in step 1.
+3. Otherwise `status: missing`.
+
+Consequences:
+- A reader of the default locale (or of a regional variant of it, such as `ja-JP` when the default is `ja`) gets the tenant's words, because those tags are in phase 1.
+- A reader of any other locale for which neither the tenant nor the standard layer has a label gets the **standard display in the default locale**, never a tenant label. If the standard layer has no default-locale label either, the result is `missing`.
+- Within one language, the more specific scope wins over the more specific region: a tenant `ja` label beats a standard `ja-JP` label for a `ja-JP` reader. Within one scope, `ja-JP` beats `ja`.
+- No other tenant is ever on the path.
+
+`source` always reports where the text came from: `layer`, `tenant`, `context`, `pack`, `version`, the `phase` (`requested` \| `default_locale`) and `rank`. `rank` is the 1-based position on the path above, counting every form tried. It is meant for diagnostics only. Do not store it. `fallback.locale` is true exactly when `phase` is `default_locale`.
 
 ### 4. `format` (messages)
 
@@ -114,7 +136,7 @@ Request: a `resolve` request with `use` fixed to `message`, plus `params: {name:
  "text": "Sample Member Aさんが「サンプル講座 A」のトレーナーにコミットしました。"}
 ```
 
-Renderers must escape every part, and should isolate parameters (`<bdi>`, or FSI/PDI).
+Renderers must escape every part and must isolate every parameter: `<bdi>` in HTML, FSI … PDI (U+2068 … U+2069) in plain text. Isolation applies to every parameter, whatever its script, so that neither an RTL value in an LTR sentence nor an LTR or neutral value (digits, punctuation) in an RTL sentence can reorder the text.
 
 ### 5. `search`
 
@@ -132,14 +154,14 @@ Response: `{query, normalized, tenant, candidates[], ambiguous, truncated, snaps
 
 | Code | Meaning |
 |---|---|
-| `invalid_request` | Malformed locale, tenant, context, concept reference, form, count, query or limit |
+| `invalid_request` | Malformed locale, tenant, context, concept reference, `use` value, form, count, query or limit. Request syntax is checked before the concept is looked up, so an invalid `use` is `invalid_request` even for an unknown concept. |
 | `use_not_allowed` | The requested `use` is not allowed for the concept kind |
 | `invalid_param` / `missing_param` | A message parameter is unknown, has the wrong type, has forbidden characters or is too long; or a required one is missing |
-| `unknown_pin` | A pin names a pack or version that was not loaded |
+| `unknown_pin` | A pin names a pack or version that was not loaded, or a pack dropped by `pack_identity_changed` |
 | `invalid_dictionary` | Strict load found errors. Details are in `diagnostics`. |
 | `not_resolved` | `audit_record` was called on a result that did not resolve |
 
-Diagnostic codes: `unsupported_format`, `invalid_pack_id`, `invalid_version`, `invalid_layer`, `invalid_tenant`, `unexpected_tenant`, `invalid_namespaces`, `layer_mismatch`, `invalid_section`, `pack_too_large`, `invalid_json`, `unreadable`, `invalid_key`, `namespace_violation`, `invalid_concept_id`, `invalid_kind`, `invalid_status`, `invalid_replaced_by`, `invalid_definition`, `invalid_params`, `invalid_entry`, `invalid_locale`, `invalid_context`, `invalid_use`, `invalid_form`, `invalid_label`, `invalid_template`, `invalid_alias`, `unknown_concept`, `use_not_allowed`, `unknown_placeholder`, `label_conflict`, `duplicate_concept_key`, `duplicate_concept_id`, `unknown_replacement`, `duplicate_pack_version`, `pack_identity_changed`. Warnings: `unknown_field`, `non_canonical_locale`, `braces_in_label`, `duplicate_label`, `same_pack_loaded_twice`.
+Diagnostic codes: `unsupported_format`, `invalid_pack_id`, `pack_tenant_mismatch`, `invalid_description`, `invalid_version`, `invalid_layer`, `invalid_tenant`, `unexpected_tenant`, `invalid_namespaces`, `layer_mismatch`, `invalid_section`, `pack_too_large`, `invalid_json`, `unreadable`, `invalid_key`, `namespace_violation`, `invalid_concept_id`, `invalid_kind`, `invalid_status`, `invalid_replaced_by`, `invalid_definition`, `invalid_params`, `invalid_entry`, `unknown_entry_field`, `invalid_locale`, `invalid_context`, `invalid_use`, `invalid_form`, `invalid_label`, `invalid_template`, `invalid_alias`, `unknown_concept`, `use_not_allowed`, `unknown_placeholder`, `label_conflict`, `duplicate_concept_key`, `duplicate_concept_id`, `unknown_replacement`, `duplicate_pack_version`, `pack_identity_changed`. Warnings: `unknown_field`, `no_standard_default_label` (a non-retired concept has no general standard label in the default locale, so readers of other locales get `missing`), `non_canonical_locale`, `braces_in_label`, `duplicate_label`, `same_pack_loaded_twice`.
 
 ### 8. CLI (reference implementation)
 

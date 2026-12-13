@@ -25,14 +25,10 @@ def html_message(result: dict) -> str:
 
 
 def plain_message(result: dict) -> str:
-    """Plain-text message (email/notification). Params containing RTL text are
-    wrapped in FSI..PDI so they cannot visually reorder the surrounding sentence."""
+    """Plain-text message (email/notification). Every param is wrapped in
+    FSI..PDI, so neither an RTL param in an LTR sentence nor an LTR/neutral
+    param (digits, punctuation) in an RTL sentence can reorder the text."""
     if result.get("status") != "resolved":
         return result.get("display_fallback") or ""
-    out = []
-    for part in result["parts"]:
-        if part["type"] == "param" and text.contains_rtl(part["text"]):
-            out.append(text.FSI + part["text"] + text.PDI)
-        else:
-            out.append(part["text"])
-    return "".join(out)
+    return "".join(text.FSI + part["text"] + text.PDI if part["type"] == "param" else part["text"]
+                   for part in result["parts"])

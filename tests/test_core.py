@@ -141,6 +141,75 @@ class RegistryTests(unittest.TestCase):
         self.assertIn("トレーナー", msg["text"])
 
 
+class RevisionTests(unittest.TestCase):
+    """B audit R1-R4 / N1 on PR #3 (ca1d36d)."""
+
+    def test_lookup_path_order(self):
+        reg = Registry.load(EXAMPLES, default_locale="ja")
+        path = reg.lookup_path(DNA, "fr-CA", ("type:chapter",))
+        self.assertEqual(path, [
+            ("requested", DNA, "type:chapter", "fr-CA"), ("requested", DNA, "type:chapter", "fr"),
+            ("requested", DNA, None, "fr-CA"), ("requested", DNA, None, "fr"),
+            ("requested", None, "type:chapter", "fr-CA"), ("requested", None, "type:chapter", "fr"),
+            ("requested", None, None, "fr-CA"), ("requested", None, None, "fr"),
+            ("default_locale", None, "type:chapter", "ja"), ("default_locale", None, None, "ja"),
+        ])
+        # The default locale is never searched in a tenant scope.
+        self.assertFalse([s for s in path if s[0] == "default_locale" and s[1] is not None])
+
+    def test_default_locale_standard_only_even_without_standard_label(self):
+        # Only the tenant has a ja label -> missing, not the tenant's word (standard display rule).
+        with tempfile.TemporaryDirectory() as d:
+            std = json.loads((ROOT / "examples/dictionaries/standard/operation.ja.json").read_text())
+            std["labels"] = [lb for lb in std["labels"] if lb["concept"] != KEY]
+            Path(d, "std.json").write_text(json.dumps(std, ensure_ascii=False))
+            paths = [ROOT / "examples/concepts", ROOT / "examples/dictionaries/org-dna-sample", Path(d)]
+            reg = Registry.load(paths, default_locale="ja")
+            warned = {d.extra.get("concept") for d in reg.diagnostics if d.code == "no_standard_default_label"}
+            self.assertIn(KEY, warned)
+            self.assertEqual(reg.resolve(KEY, tenant=DNA, locale="ja")["text"], "コミットメント")
+            r = reg.resolve(KEY, tenant=DNA, locale="fr")
+            self.assertEqual(r["status"], "missing")
+            self.assertEqual(r["display_fallback"], KEY)
+
+    def test_strict_rejects_unknown_entry_field(self):
+        with self.assertRaises(DictionaryError) as cm:
+            Registry.load(EXAMPLES + [ROOT / "test-vectors/fixtures/typo"], default_locale="ja", strict=True)
+        self.assertIn("unknown_entry_field", {d.code for d in cm.exception.diagnostics})
+
+    def test_pin_on_identity_changed_pack_is_refused(self):
+        with self.assertRaises(TerminologyError) as cm:
+            Registry.load(EXAMPLES + [ROOT / "test-vectors/fixtures/identity"], default_locale="ja",
+                          pins={"org.dna-sample.operation": "1.0.0"})
+        self.assertEqual(cm.exception.code, "unknown_pin")
+
+    def test_schema_never_more_lenient_than_loader(self):
+        """N1: every dictionary the JSON Schema rejects must also be rejected (error) by the loader.
+
+        Runs only when the optional `jsonschema` package is installed; the core stays stdlib-only."""
+        try:
+            import jsonschema
+        except ImportError:
+            self.skipTest("jsonschema not installed")
+        from terminology_core.loader import load_file
+        schema = json.loads((ROOT / "docs/contracts/dictionary.schema.json").read_text())
+        validator = jsonschema.Draft202012Validator(schema)
+        files = sorted((ROOT / "examples").rglob("*.json")) + sorted((ROOT / "test-vectors/fixtures").rglob("*.json"))
+        checked = 0
+        for f in files:
+            data = json.loads(f.read_text(encoding="utf-8"))
+            if data.get("format") != "terminology-core.dictionary/1" and f.parent.name != "structural":
+                continue
+            schema_ok = not list(validator.iter_errors(data))
+            _, diags = load_file(f)
+            loader_ok = not [d for d in diags if d.severity == "error"]
+            with self.subTest(file=str(f.relative_to(ROOT))):
+                if not schema_ok:
+                    self.assertFalse(loader_ok, "schema rejects but loader accepts")
+            checked += 1
+        self.assertGreater(checked, 10)
+
+
 class RenderTests(unittest.TestCase):
     def setUp(self):
         self.reg = load_registry(paths=EXAMPLES + [ROOT / "test-vectors" / "fixtures" / "unsafe"],
@@ -161,12 +230,23 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn("<b>", html)
         self.assertIn("&lt;b&gt;<bdi>&lt;img", html)
 
-    def test_plain_rtl_params_isolated(self):
+    def test_plain_params_all_isolated(self):
         r = self.reg.format_message("operation.message.commitment_confirmed",
                                     {"actor": "مدرب", "role": "Trainer", "session": "S"}, locale="en")
         plain = render.plain_message(r)
         self.assertTrue(plain.startswith(text.FSI + "مدرب" + text.PDI))
-        self.assertNotIn(text.FSI + "Trainer", plain)
+        self.assertIn(text.FSI + "Trainer" + text.PDI, plain)
+
+    def test_plain_ltr_params_isolated_in_rtl_message(self):
+        # B N2: LTR/neutral params (Latin, digits, punctuation) in an RTL sentence.
+        r = self.reg.format_message("operation.message.commitment_confirmed",
+                                    {"actor": "A-1 (Sample)", "role": "R2", "session": "S 3."},
+                                    tenant="org.harbor-sample", locale="ar")
+        self.assertEqual(r["direction"], "rtl")
+        plain = render.plain_message(r)
+        for value in ("A-1 (Sample)", "R2", "S 3."):
+            self.assertIn(text.FSI + value + text.PDI, plain)
+        self.assertEqual(plain.replace(text.FSI, "").replace(text.PDI, ""), r["text"])
 
 
 class CliTests(unittest.TestCase):

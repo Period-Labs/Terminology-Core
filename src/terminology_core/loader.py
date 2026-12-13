@@ -37,6 +37,12 @@ from .model import (
 
 _TOP_FIELDS = {"$schema", "format", "pack", "version", "layer", "tenant", "namespaces",
                "description", "concepts", "labels", "aliases"}
+# Entry objects are closed: an unknown (e.g. misspelt) field rejects the entry,
+# because silently ignoring "contxt" would widen a business-specific label to
+# the whole organization. Mirrors additionalProperties:false in the schema.
+_CONCEPT_FIELDS = {"key", "id", "kind", "definition", "status", "replaced_by", "params"}
+_LABEL_FIELDS = {"concept", "locale", "use", "form", "context", "value"}
+_ALIAS_FIELDS = {"concept", "locale", "context", "value"}
 MAX_PACK_BYTES = 2 * 1024 * 1024
 MAX_ENTRIES = 20000
 
@@ -92,13 +98,21 @@ def parse_pack(data, source: str = "<memory>") -> tuple[Pack | None, list[Diagno
     if layer == "tenant":
         if not isinstance(tenant, str) or not TENANT_RE.match(tenant):
             err("invalid_tenant", "tenant layer requires tenant matching " + TENANT_RE.pattern)
-    elif tenant is not None:
-        err("unexpected_tenant", "only the tenant layer may declare a tenant")
+    elif "tenant" in data:
+        err("unexpected_tenant", "only the tenant layer may declare a tenant (even null)")
+    if layer == "tenant" and pack_id and isinstance(tenant, str) and not pack_id.startswith(tenant + "."):
+        # Binds the pack id to its tenant, so another tenant cannot publish a
+        # higher version of this pack and take over its labels.
+        err("pack_tenant_mismatch", f"tenant pack id must start with {tenant + '.'!r}")
     namespaces = data.get("namespaces", [])
     if layer == "concepts":
+        if "concepts" not in data:
+            err("invalid_section", "concepts layer requires a concepts array")
         if (not isinstance(namespaces, list) or not namespaces
                 or not all(isinstance(n, str) and KEY_RE.match(n + ".x") for n in namespaces)):
             err("invalid_namespaces", "concepts layer requires a non-empty namespaces list")
+    if "description" in data and not isinstance(data["description"], str):
+        err("invalid_description", "description must be a string")
     for k in sorted(set(data) - _TOP_FIELDS):
         warn("unknown_field", f"unknown top-level field {k!r} ignored")
     for section in ("concepts", "labels", "aliases"):
@@ -152,6 +166,8 @@ def _parse_concept(c, pack: Pack, where, err) -> Concept | None:
     if not isinstance(c, dict):
         err("invalid_concept", "concept must be an object", where)
         return None
+    if not _closed(c, _CONCEPT_FIELDS, where, err):
+        return None
     key, cid, kind = c.get("key"), c.get("id"), c.get("kind")
     ok = True
     if not isinstance(key, str) or not KEY_RE.match(key) or len(key) > KEY_MAX:
@@ -171,7 +187,7 @@ def _parse_concept(c, pack: Pack, where, err) -> Concept | None:
         err("invalid_status", f"status must be one of {STATUSES}", where)
         ok = False
     replaced_by = c.get("replaced_by")
-    if replaced_by is not None and (not isinstance(replaced_by, str) or not KEY_RE.match(replaced_by)):
+    if "replaced_by" in c and (not isinstance(replaced_by, str) or not KEY_RE.match(replaced_by)):
         err("invalid_replaced_by", "replaced_by must be a concept key", where)
         ok = False
     definition = c.get("definition")
@@ -201,9 +217,19 @@ def _parse_concept(c, pack: Pack, where, err) -> Concept | None:
     )
 
 
-def _common_entry(entry, where, err, warn):
+def _closed(entry: dict, allowed: set, where, err) -> bool:
+    unknown = sorted(set(entry) - allowed)
+    if unknown:
+        err("unknown_entry_field", f"unknown field(s) {unknown}; entry rejected", where, fields=unknown)
+        return False
+    return True
+
+
+def _common_entry(entry, where, err, warn, allowed):
     if not isinstance(entry, dict):
         err("invalid_entry", "entry must be an object", where)
+        return None
+    if not _closed(entry, allowed, where, err):
         return None
     concept = entry.get("concept")
     if not isinstance(concept, str) or not KEY_RE.match(concept):
@@ -218,14 +244,14 @@ def _common_entry(entry, where, err, warn):
     if canon != tag:
         warn("non_canonical_locale", f"locale {tag!r} canonicalized to {canon!r}", where)
     context = entry.get("context")
-    if context is not None and (not isinstance(context, str) or not CONTEXT_RE.match(context)):
+    if "context" in entry and (not isinstance(context, str) or not CONTEXT_RE.match(context)):
         err("invalid_context", f"invalid context {context!r}", where)
         return None
     return concept, canon, context
 
 
 def _parse_label(entry, pack: Pack, where, err, warn) -> Label | None:
-    common = _common_entry(entry, where, err, warn)
+    common = _common_entry(entry, where, err, warn, _LABEL_FIELDS)
     if not common:
         return None
     concept, canon, context = common
@@ -258,7 +284,7 @@ def _parse_label(entry, pack: Pack, where, err, warn) -> Label | None:
 
 
 def _parse_alias(entry, pack: Pack, where, err, warn) -> Alias | None:
-    common = _common_entry(entry, where, err, warn)
+    common = _common_entry(entry, where, err, warn, _ALIAS_FIELDS)
     if not common:
         return None
     concept, canon, context = common

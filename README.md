@@ -58,9 +58,11 @@ python3 bin/term resolve operation.org.community --tenant org.dna-sample --local
 python3 bin/term resolve operation.training.participant --tenant org.dna-sample --locale ja --context operation.training  # 受講者（業務別 > 組織別）
 python3 bin/term resolve operation.action.commit --tenant org.dna-sample --locale ja           # コミットする（操作は独立した表示単位）
 python3 bin/term resolve operation.training.session --locale en --form plural --count 3       # Sessions
-python3 bin/term resolve operation.assignment.commitment --tenant org.dna-sample --locale fr  # 既定locale(ja)へfallback
+python3 bin/term resolve operation.assignment.commitment --tenant org.dna-sample --locale fr  # 既定locale(ja)の標準表示「担当引受」へfallback
 python3 bin/term resolve operation.assignment.commitment --tenant org.dna-sample --locale ja --json   # 出所・版・snapshotを含む契約JSON
 ```
+
+解決順序（契約 §3「Lookup precedence」）: 利用者の言語で「業務別 > 組織別 > 標準」を探します（各段で `ja-JP` → `ja`）。見つからなければ既定 locale の**標準表示**を使います。組織のラベルを既定 locale で流用することはなく、他テナントは参照しません。どの段で解決したかは `source.phase` / `source.pack` / `source.version` に出ます。
 
 ### Alias 検索（同名異義は統合しない）
 

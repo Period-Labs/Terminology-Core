@@ -51,7 +51,7 @@ Operation のトレーニング計画・担当割当・コミット画面と通�
 - `terminology/terminology.config.json`
 - `concepts/operation.concepts.json`（layer=concepts）
 - `dictionaries/standard/*.json`（layer=standard）
-- `dictionaries/org-dna/operation.json`（layer=tenant）
+- `dictionaries/org-dna/operation.json`（layer=tenant、pack は `<DNA の tenant id>.operation`）
 
 雛形は Core の `examples/` です。
 
@@ -61,6 +61,9 @@ Operation のトレーニング計画・担当割当・コミット画面と通�
 - **操作ラベルは独立した概念にします。** 例：`operation.action.commit` →「コミットする」。「名詞＋する」のように連結して作りません。
 - **通知文は message 概念にします。** `params` を持たせ、locale・tenant ごとに完全な文を書きます。
 - **文脈限定の呼称は `context` に置きます。** 例：Chapter を `type:chapter` に置きます。組織全体のラベルにはしません。
+- **全概念に、既定 locale の標準ラベルを用意します。** 利用者の言語にラベルがない場合は、既定 locale の**標準**ラベルが表示されます。組織のラベルは使われません（契約 §3「Lookup precedence」）。標準ラベルがない概念は `validate` が `no_standard_default_label` で警告します。
+- **tenant pack の id は tenant id で始めます。** 例：`org.dna-sample.operation`。pack id を別の tenant や layer に移しません。
+- **定義済みのフィールドだけを使います。** 概念・ラベル・alias の項目名を誤記すると（例：`contxt`）、そのエントリは無効になります。黙って組織全体のラベルとして扱われることはありません。
 
 ### 2. CI での検証
 
@@ -94,6 +97,8 @@ Operation 側のコードは `TerminologyResolver` インターフェース（re
 - ラベルと message の各部分は、出力時に必ずエスケープします。
 - 1 回の処理では、画面と通知で同じ resolver・同じ snapshot を使います。
 - `missing` は設定不備として扱い、報告します。
+- tenant 利用者に対する探索順は次のとおりです。まず利用者の言語で、業務文脈 → 組織全体 → 標準の順に探します（各段で `ja-JP` → `ja` の順）。見つからなければ、既定 locale の**標準**ラベルを使います。どれを表示したかは `source.phase`（`requested` / `default_locale`）、`source.pack`、`source.version` でわかります。
+- プレーンテキスト出力（メール、プッシュ通知）では、すべての param を FSI … PDI で囲みます。これらは不可視の文字なので、削除しないでください。
 
 ### 4. 共通 Core への移行
 
@@ -115,4 +120,6 @@ Operation 側のコードは `TerminologyResolver` インターフェース（re
 - **検証エラー**：`validate --json` が示す path を修正します。修正までの間、不正なエントリは実行時にスキップされ、フォールバックします。
 - **表示不具合**：直前の版を pin して再読込します。ID とデータは影響を受けません。
 - **`label_conflict`**：同順位の pack のどちらかを削除します。それまでの間は両方とも無視され、フォールバックします。
+- **`unknown_entry_field`**：報告された path のフィールド名を直します。それまでの間、そのエントリは無視され、フォールバックします。
+- **`pack_tenant_mismatch` / `pack_identity_changed`**：pack id を `<tenant>.<名前>` に直すか、紛れ込んだ版を取り除きます。それまでの間、該当 pack（`pack_identity_changed` の場合は全版）は使われず、標準ラベルにフォールバックします。
 - **`concept_removed` / `concept_id_changed`**：概念を元に戻し、削除ではなく `deprecated` / `retired` と `replaced_by` で扱います。

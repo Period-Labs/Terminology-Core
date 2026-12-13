@@ -315,6 +315,243 @@
         "conflicts": 0,
         "concepts": 20
       }
+    },
+    {
+      "id": "unknown-entry-field-diagnostic",
+      "description": "B R3: a misspelt field (contxt, valu) rejects the entry with an error",
+      "op": "registry",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/typo"
+        ]
+      },
+      "expect": {
+        "diagnostic_codes_include": [
+          "unknown_entry_field"
+        ]
+      }
+    },
+    {
+      "id": "unknown-entry-field-not-widened",
+      "description": "B R3 repro: the rejected 'contxt' label does not leak to other contexts",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/typo"
+        ]
+      },
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.typo-sample",
+        "locale": "ja",
+        "contexts": [
+          "type:district"
+        ]
+      },
+      "expect": {
+        "text": "コミュニティ",
+        "source.layer": "standard"
+      }
+    },
+    {
+      "id": "unknown-entry-field-other-entries-kept",
+      "description": "only the bad entry is dropped; valid labels in the same pack still apply",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/typo"
+        ]
+      },
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.typo-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "引受",
+        "source.tenant": "org.typo-sample"
+      }
+    },
+    {
+      "id": "unknown-concept-field-diagnostic",
+      "description": "concept entries are closed too",
+      "op": "registry",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/schema-align/concept-unknown-field.json"
+        ]
+      },
+      "expect": {
+        "diagnostic_codes_include": [
+          "unknown_entry_field",
+          "invalid_replaced_by"
+        ]
+      }
+    },
+    {
+      "id": "pack-tenant-mismatch-diagnostic",
+      "description": "B R4: a tenant pack id must start with '<tenant>.'",
+      "op": "registry",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/takeover"
+        ]
+      },
+      "expect": {
+        "diagnostic_codes_include": [
+          "pack_tenant_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "pack-takeover-blocked",
+      "description": "B R4 repro: harbor's org.dna-sample.operation@9.0.0 is rejected; DNA keeps its own 1.1.0 label",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/takeover"
+        ]
+      },
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.dna-sample",
+        "locale": "ja",
+        "contexts": [
+          "type:chapter"
+        ]
+      },
+      "expect": {
+        "text": "チャプター",
+        "source.pack": "org.dna-sample.operation",
+        "source.version": "1.1.0"
+      }
+    },
+    {
+      "id": "pack-takeover-commitment",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/takeover"
+        ]
+      },
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.dna-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "コミットメント",
+        "source.version": "1.1.0"
+      }
+    },
+    {
+      "id": "pack-takeover-not-visible-to-harbor",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/takeover"
+        ]
+      },
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.harbor-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "source.pack": "org.harbor-sample.operation"
+      }
+    },
+    {
+      "id": "pack-identity-changed-fails-closed",
+      "description": "versions of one pack id disagree on layer/tenant: every version is dropped with an error, never the highest one chosen",
+      "op": "registry",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/identity"
+        ]
+      },
+      "expect": {
+        "diagnostic_codes_include": [
+          "pack_identity_changed"
+        ]
+      }
+    },
+    {
+      "id": "pack-identity-changed-no-takeover",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/identity"
+        ]
+      },
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.dna-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "担当引受",
+        "source.layer": "standard",
+        "source.pack": "std.operation.ja"
+      }
+    },
+    {
+      "id": "schema-align-diagnostics",
+      "description": "N1: explicit null tenant on a standard pack, a concepts pack without concepts and null optional fields are errors, as in the schema",
+      "op": "registry",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/schema-align"
+        ]
+      },
+      "expect": {
+        "diagnostic_codes_include": [
+          "unexpected_tenant",
+          "invalid_section",
+          "invalid_context"
+        ]
+      }
+    },
+    {
+      "id": "invalid-use-unknown-concept",
+      "description": "N3: request syntax (use) is validated before the concept is looked up",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.no.such",
+        "use": "verb"
+      },
+      "expect_error": "invalid_request"
+    },
+    {
+      "id": "invalid-use-known-concept",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "use": "verb"
+      },
+      "expect_error": "invalid_request"
     }
   ]
 }

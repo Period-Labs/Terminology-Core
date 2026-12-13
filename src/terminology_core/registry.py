@@ -84,6 +84,17 @@ class Registry:
         chosen = []
         for pid in sorted(by_id):
             versions = by_id[pid]
+            if len({(p.layer, p.tenant) for p in versions}) > 1:
+                # Fail closed: a pack id belongs to exactly one layer/tenant.
+                # Picking the highest version would let one tenant take over
+                # another tenant's pack.
+                self._diag("error", "pack_identity_changed",
+                           f"versions of {pid} disagree on layer/tenant; using none of them",
+                           pack=pid, path=", ".join(sorted(x.source for x in versions)))
+                if pid in pins:
+                    raise TerminologyError("unknown_pin", f"{pid} was rejected (pack_identity_changed)",
+                                           detail={"pack": pid, "version": pins[pid]})
+                continue
             seen = defaultdict(list)
             for p in versions:
                 seen[p.version].append(p)
@@ -108,9 +119,6 @@ class Registry:
                 chosen.append(match[0])
             else:
                 chosen.append(max(versions, key=lambda p: parse_version(p.version)))
-            if len({(p.layer, p.tenant) for p in by_id[pid]}) > 1:
-                self._diag("error", "pack_identity_changed",
-                           f"versions of {pid} disagree on layer/tenant", pack=pid)
         for pid in pins:
             if pid not in by_id:
                 raise TerminologyError("unknown_pin", f"no pack {pid} loaded", detail={"pack": pid})
@@ -181,6 +189,22 @@ class Registry:
                 if slot[4] != "message":  # message templates are sentences, not search terms
                     self._search_entries.append(self._labels[slot])
 
+        # The default-locale fallback consults only the standard layer, so a
+        # concept without a general standard label in the default locale shows
+        # as `missing` to readers of other languages.
+        default_tags = loc.chain(self.default_locale)
+        for c in self.concepts.values():
+            if c.status == "retired":
+                continue
+            for use in USES_BY_KIND[c.kind]:
+                hits = [self._labels.get((None, None, t, c.key, use, f))
+                        for t in default_tags for f in ("default", "plural.other")]
+                if not any(h is not None and h is not _CONFLICT for h in hits):
+                    self._diag("warning", "no_standard_default_label",
+                               f"{c.key} ({use}) has no standard {self.default_locale} label; "
+                               "readers of other locales will get status missing",
+                               pack=c.pack, extra={"concept": c.key, "use": use})
+
     # ----------------------------------------------------------- validation
     def _concept(self, ref: str) -> Concept | None:
         if not isinstance(ref, str):
@@ -209,20 +233,36 @@ class Registry:
                 raise TerminologyError("invalid_request", f"invalid context {c!r}")
         return tuple(dict.fromkeys(contexts))
 
-    def _locale_chain(self, requested: str) -> list[str]:
+    def _locale_chains(self, requested: str) -> tuple[list[str], list[str]]:
+        """(requested truncation chain, default-locale tags not already in it)."""
         try:
-            chain = loc.chain(requested)
+            primary = loc.chain(requested)
         except TerminologyError as e:
             raise TerminologyError("invalid_request", str(e)) from None
-        return list(dict.fromkeys(chain + loc.chain(self.default_locale)))
+        return primary, [t for t in loc.chain(self.default_locale) if t not in primary]
 
     @staticmethod
-    def _scope_chain(tenant, contexts) -> list[tuple]:
+    def _scope_chain(tenant, contexts, *, standard_only: bool = False) -> list[tuple]:
         scopes = []
-        if tenant:
+        if tenant and not standard_only:
             scopes += [(tenant, c) for c in contexts] + [(tenant, None)]
         scopes += [(None, c) for c in contexts] + [(None, None)]
         return scopes
+
+    def lookup_path(self, tenant, locale_tag, contexts) -> list[tuple]:
+        """The ordered (phase, scope_tenant, context, locale) path; forms are tried inside each step.
+
+        Phase "requested": scope outermost, then the requested locale's
+        truncation chain, so an organization's `ja` label beats a standard
+        `ja-JP` label for a `ja-JP` reader (same language).
+        Phase "default_locale": only the standard layer, in the default
+        locale (Owner direction 2026-12-14: fall back to the standard display).
+        """
+        primary, default = self._locale_chains(locale_tag)
+        path = [("requested", t, c, l) for (t, c) in self._scope_chain(tenant, contexts) for l in primary]
+        path += [("default_locale", t, c, l)
+                 for (t, c) in self._scope_chain(tenant, contexts, standard_only=True) for l in default]
+        return path
 
     @staticmethod
     def _form_chain(form: str, count, locale_tag: str) -> list[str]:
@@ -241,7 +281,9 @@ class Registry:
         self._check_tenant(tenant)
         contexts = self._check_contexts(contexts)
         requested = locale or self.default_locale
-        locales = self._locale_chain(requested)
+        path = self.lookup_path(tenant, requested, contexts)
+        if use is not None and use not in USES:
+            raise TerminologyError("invalid_request", f"use must be one of {USES}")
         if form not in REQUEST_FORMS:
             raise TerminologyError("invalid_request", f"form must be one of {REQUEST_FORMS}")
         if form == "plural":
@@ -259,8 +301,6 @@ class Registry:
         default_use = USES_BY_KIND[c.kind][0]
         use = use or default_use
         base["request"]["use"] = use
-        if use not in USES:
-            raise TerminologyError("invalid_request", f"use must be one of {USES}")
         if use not in USES_BY_KIND[c.kind]:
             raise TerminologyError("use_not_allowed", f"{c.kind} {c.key} has no {use!r} display unit")
 
@@ -270,39 +310,38 @@ class Registry:
         elif c.status == "retired":
             warnings.append({"code": "concept_retired", "replaced_by": c.replaced_by})
 
-        scopes = self._scope_chain(tenant, contexts)
+        primary = loc.chain(requested)
         rank = 0
-        for loc_tag in locales:
-            for scope_tenant, ctx in scopes:
-                for f in self._form_chain(form, count, loc_tag):
-                    rank += 1
-                    slot = (scope_tenant, ctx, loc_tag, c.key, use, f)
-                    hit = self._labels.get(slot)
-                    if hit is None:
-                        continue
-                    if hit is _CONFLICT:
-                        warnings.append({"code": "conflict_skipped", "slot": _slot_dict(slot)})
-                        continue
-                    primary = loc.chain(requested)
-                    return {
-                        **base,
-                        "status": "resolved",
-                        "concept": c.to_ref(),
-                        "text": hit.value,
-                        "locale": hit.locale,
-                        "direction": loc.direction(hit.locale),
-                        "use": use,
-                        "form": f,
-                        "source": {"layer": hit.layer, "tenant": hit.tenant, "context": hit.context,
-                                   "pack": hit.pack, "version": hit.version, "rank": rank},
-                        "fallback": {"locale": hit.locale not in primary,
-                                     "locale_truncated": hit.locale != primary[0],
-                                     "form": f != (f"plural.{loc.plural_category(loc_tag, count)}"
-                                                   if form == "plural" else form),
-                                     "scope": hit.tenant != tenant,
-                                     "context": hit.context != (contexts[0] if contexts else None)},
-                        "warnings": warnings,
-                    }
+        for phase, scope_tenant, ctx, loc_tag in path:
+            for f in self._form_chain(form, count, loc_tag):
+                rank += 1
+                slot = (scope_tenant, ctx, loc_tag, c.key, use, f)
+                hit = self._labels.get(slot)
+                if hit is None:
+                    continue
+                if hit is _CONFLICT:
+                    warnings.append({"code": "conflict_skipped", "slot": _slot_dict(slot)})
+                    continue
+                return {
+                    **base,
+                    "status": "resolved",
+                    "concept": c.to_ref(),
+                    "text": hit.value,
+                    "locale": hit.locale,
+                    "direction": loc.direction(hit.locale),
+                    "use": use,
+                    "form": f,
+                    "source": {"layer": hit.layer, "tenant": hit.tenant, "context": hit.context,
+                               "pack": hit.pack, "version": hit.version, "rank": rank,
+                               "phase": phase},
+                    "fallback": {"locale": hit.locale not in primary,
+                                 "locale_truncated": hit.locale != primary[0],
+                                 "form": f != (f"plural.{loc.plural_category(loc_tag, count)}"
+                                               if form == "plural" else form),
+                                 "scope": hit.tenant != tenant,
+                                 "context": hit.context != (contexts[0] if contexts else None)},
+                    "warnings": warnings,
+                }
         return {**base, "status": "missing", "concept": c.to_ref(), "text": None,
                 "display_fallback": c.key, "warnings": warnings}
 
