@@ -1,0 +1,20 @@
+{
+  "format": "terminology-core.dictionary/1",
+  "pack": "org.unsafe-sample.operation",
+  "version": "1.0.0",
+  "layer": "tenant",
+  "tenant": "org.unsafe-sample",
+  "labels": [
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "en",
+      "value": "<script>alert(1)</script>"
+    },
+    {
+      "concept": "operation.message.commitment_confirmed",
+      "locale": "en",
+      "use": "message",
+      "value": "<b>{actor}</b> & {role} / {session}"
+    }
+  ]
+}

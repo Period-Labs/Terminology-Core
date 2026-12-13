@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Period-Labs/Terminology-Core/docs/contracts/dictionary.schema.json",
+  "title": "Terminology Core dictionary pack (terminology-core.dictionary/1)",
+  "description": "Structural schema. Semantic rules (namespace ownership, kind/use compatibility, placeholders, conflicts, Unicode text rules) are enforced by validate; see terminology-core-public-contract-spec.md.",
+  "type": "object",
+  "required": ["format", "pack", "version", "layer"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "format": {"const": "terminology-core.dictionary/1"},
+    "pack": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,99}$"},
+    "version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"},
+    "layer": {"enum": ["concepts", "standard", "tenant"]},
+    "tenant": {"$ref": "#/$defs/tenant"},
+    "namespaces": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"}},
+    "description": {"type": "string"},
+    "concepts": {"type": "array", "items": {"$ref": "#/$defs/concept"}},
+    "labels": {"type": "array", "items": {"$ref": "#/$defs/label"}},
+    "aliases": {"type": "array", "items": {"$ref": "#/$defs/alias"}}
+  },
+  "allOf": [
+    {"if": {"properties": {"layer": {"const": "tenant"}}},
+     "then": {"required": ["tenant"]},
+     "else": {"not": {"required": ["tenant"]}}},
+    {"if": {"properties": {"layer": {"const": "concepts"}}},
+     "then": {"required": ["namespaces", "concepts"], "properties": {"labels": {"maxItems": 0}, "aliases": {"maxItems": 0}}},
+     "else": {"properties": {"concepts": {"maxItems": 0}}}}
+  ],
+  "$defs": {
+    "key": {"type": "string", "maxLength": 128, "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"},
+    "tenant": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"},
+    "locale": {"type": "string", "pattern": "^[A-Za-z]{2,3}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?(-([A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*$"},
+    "context": {"type": "string", "pattern": "^[a-z][a-z0-9_.:-]{0,63}$"},
+    "text": {"type": "string", "minLength": 1},
+    "concept": {
+      "type": "object",
+      "required": ["key", "id", "kind", "definition"],
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{2,63}$"},
+        "kind": {"enum": ["entity", "role", "state", "action", "message"]},
+        "definition": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 1000}},
+        "status": {"enum": ["active", "deprecated", "retired"], "default": "active"},
+        "replaced_by": {"$ref": "#/$defs/key"},
+        "params": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$"}}
+      },
+      "additionalProperties": false
+    },
+    "label": {
+      "type": "object",
+      "required": ["concept", "locale", "value"],
+      "properties": {
+        "concept": {"$ref": "#/$defs/key"},
+        "locale": {"$ref": "#/$defs/locale"},
+        "use": {"enum": ["noun", "action", "message"], "default": "noun"},
+        "form": {"enum": ["default", "short", "plural.zero", "plural.one", "plural.two", "plural.few", "plural.many", "plural.other"], "default": "default"},
+        "context": {"$ref": "#/$defs/context"},
+        "value": {"type": "string", "minLength": 1, "maxLength": 400}
+      },
+      "additionalProperties": false
+    },
+    "alias": {
+      "type": "object",
+      "required": ["concept", "locale", "value"],
+      "properties": {
+        "concept": {"$ref": "#/$defs/key"},
+        "locale": {"$ref": "#/$defs/locale"},
+        "context": {"$ref": "#/$defs/context"},
+        "value": {"type": "string", "minLength": 1, "maxLength": 64}
+      },
+      "additionalProperties": false
+    }
+  }
+}

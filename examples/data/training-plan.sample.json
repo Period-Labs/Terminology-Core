@@ -1,0 +1,47 @@
+{
+  "description": "Synthetic sample data. Not real members or events.",
+  "plan": {
+    "id": "plan-2027-01",
+    "concept": "operation.training.plan"
+  },
+  "sessions": [
+    {
+      "id": "ts-2027-01-a",
+      "concept": "operation.training.session",
+      "title": "サンプル講座 A",
+      "date": "2027-01-12"
+    },
+    {
+      "id": "ts-2027-01-b",
+      "concept": "operation.training.session",
+      "title": "サンプル講座 B",
+      "date": "2027-01-26"
+    }
+  ],
+  "assignments": [
+    {
+      "id": "as-0001",
+      "session": "ts-2027-01-a",
+      "role": "operation.training.role.trainer",
+      "member_ref": "member-sample-001",
+      "member_display": "Sample Member A",
+      "status": "operation.assignment.status.committed"
+    },
+    {
+      "id": "as-0002",
+      "session": "ts-2027-01-b",
+      "role": "operation.training.role.trainer",
+      "member_ref": null,
+      "member_display": null,
+      "status": "operation.assignment.status.open"
+    },
+    {
+      "id": "as-0003",
+      "session": "ts-2027-01-b",
+      "role": "operation.training.participant",
+      "member_ref": null,
+      "member_display": null,
+      "status": "operation.assignment.status.open"
+    }
+  ]
+}

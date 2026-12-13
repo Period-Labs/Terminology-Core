@@ -1,0 +1,320 @@
+{
+  "format": "terminology-core.vectors/1",
+  "description": "Tenant isolation, conflicts, invalid values and request validation.",
+  "registry": {
+    "config": "examples/terminology.config.json"
+  },
+  "cases": [
+    {
+      "id": "tenant-isolation-no-cross-fallback",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.harbor-sample",
+        "locale": "ja",
+        "contexts": [
+          "type:chapter"
+        ]
+      },
+      "expect": {
+        "text": "プレッジ",
+        "source.tenant": "org.harbor-sample"
+      }
+    },
+    {
+      "id": "tenant-isolation-standard-not-other-tenant",
+      "description": "DNA's コミット済み must never leak to another tenant",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.status.committed",
+        "tenant": "org.harbor-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "引受済み",
+        "source.layer": "standard"
+      }
+    },
+    {
+      "id": "unknown-tenant-gets-standard-only",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.unknown-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "担当引受",
+        "source.layer": "standard"
+      }
+    },
+    {
+      "id": "no-tenant-gets-standard-only",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "locale": "ja"
+      },
+      "expect": {
+        "source.tenant": null
+      }
+    },
+    {
+      "id": "invalid-tenant-id",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "Org DNA",
+        "locale": "ja"
+      },
+      "expect_error": "invalid_request"
+    },
+    {
+      "id": "invalid-locale",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "locale": "ja_JP"
+      },
+      "expect_error": "invalid_request"
+    },
+    {
+      "id": "invalid-context",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "locale": "ja",
+        "contexts": [
+          "<script>"
+        ]
+      },
+      "expect_error": "invalid_request"
+    },
+    {
+      "id": "invalid-concept-ref",
+      "op": "resolve",
+      "args": {
+        "concept": "Operation Commitment",
+        "locale": "ja"
+      },
+      "expect_error": "invalid_request"
+    },
+    {
+      "id": "too-many-contexts",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "locale": "ja",
+        "contexts": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          "h",
+          "i"
+        ]
+      },
+      "expect_error": "invalid_request"
+    },
+    {
+      "id": "conflict-refused-falls-back",
+      "description": "two packs of one tenant disagree at the same precedence: neither wins",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/invalid",
+          "test-vectors/fixtures/conflict",
+          "test-vectors/fixtures/unsafe"
+        ]
+      },
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.conflict-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "担当引受",
+        "source.layer": "standard",
+        "warnings.0.code": "conflict_skipped"
+      }
+    },
+    {
+      "id": "conflict-context-falls-to-tenant-wide",
+      "description": "identical duplicates are not a conflict",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/invalid",
+          "test-vectors/fixtures/conflict",
+          "test-vectors/fixtures/unsafe"
+        ]
+      },
+      "args": {
+        "concept": "operation.training.role.trainer",
+        "tenant": "org.conflict-sample",
+        "locale": "ja",
+        "contexts": [
+          "operation.training"
+        ]
+      },
+      "expect": {
+        "text": "講師役",
+        "source.context": null,
+        "warnings.0.code": "conflict_skipped"
+      }
+    },
+    {
+      "id": "invalid-label-skipped-control-char",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/invalid",
+          "test-vectors/fixtures/conflict",
+          "test-vectors/fixtures/unsafe"
+        ]
+      },
+      "args": {
+        "concept": "operation.training.role.trainer",
+        "tenant": "org.bad-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "講師",
+        "source.layer": "standard"
+      }
+    },
+    {
+      "id": "invalid-label-skipped-bidi-override",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/invalid",
+          "test-vectors/fixtures/conflict",
+          "test-vectors/fixtures/unsafe"
+        ]
+      },
+      "args": {
+        "concept": "operation.training.participant",
+        "tenant": "org.bad-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "参加者"
+      }
+    },
+    {
+      "id": "invalid-label-skipped-too-long",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/invalid",
+          "test-vectors/fixtures/conflict",
+          "test-vectors/fixtures/unsafe"
+        ]
+      },
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.bad-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "担当引受"
+      }
+    },
+    {
+      "id": "invalid-label-skipped-not-nfc",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/invalid",
+          "test-vectors/fixtures/conflict",
+          "test-vectors/fixtures/unsafe"
+        ]
+      },
+      "args": {
+        "concept": "operation.assignment.status.open",
+        "tenant": "org.bad-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "募集中"
+      }
+    },
+    {
+      "id": "valid-label-in-bad-pack-kept",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/invalid",
+          "test-vectors/fixtures/conflict",
+          "test-vectors/fixtures/unsafe"
+        ]
+      },
+      "args": {
+        "concept": "operation.chapter.meeting",
+        "tenant": "org.bad-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "例会",
+        "source.tenant": "org.bad-sample"
+      }
+    },
+    {
+      "id": "invalid-dictionary-diagnostics",
+      "op": "registry",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/invalid",
+          "test-vectors/fixtures/conflict",
+          "test-vectors/fixtures/unsafe",
+          "test-vectors/fixtures/structural"
+        ]
+      },
+      "expect": {
+        "diagnostic_codes_include": [
+          "invalid_label",
+          "invalid_alias",
+          "invalid_template",
+          "invalid_locale",
+          "unknown_concept",
+          "use_not_allowed",
+          "unknown_placeholder",
+          "label_conflict",
+          "duplicate_label",
+          "unsupported_format",
+          "invalid_tenant",
+          "layer_mismatch"
+        ],
+        "conflicts": 2
+      }
+    },
+    {
+      "id": "examples-are-valid",
+      "op": "registry",
+      "expect": {
+        "conflicts": 0,
+        "concepts": 20
+      }
+    }
+  ]
+}

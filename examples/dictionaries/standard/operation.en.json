@@ -1,0 +1,164 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "std.operation.en",
+  "version": "1.0.0",
+  "layer": "standard",
+  "description": "Standard English labels (illustrative).",
+  "labels": [
+    {
+      "concept": "operation.training",
+      "locale": "en",
+      "value": "Training"
+    },
+    {
+      "concept": "operation.training.plan",
+      "locale": "en",
+      "value": "Training plan"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "en",
+      "value": "Session"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "en",
+      "form": "plural.one",
+      "value": "Session"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "en",
+      "form": "plural.other",
+      "value": "Sessions"
+    },
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "en",
+      "value": "Trainer"
+    },
+    {
+      "concept": "operation.training.participant",
+      "locale": "en",
+      "value": "Participant"
+    },
+    {
+      "concept": "operation.training.participant",
+      "locale": "en",
+      "form": "plural.other",
+      "value": "Participants"
+    },
+    {
+      "concept": "operation.assignment",
+      "locale": "en",
+      "value": "Assignment"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "en",
+      "value": "Commitment"
+    },
+    {
+      "concept": "operation.assignment.status.open",
+      "locale": "en",
+      "value": "Open"
+    },
+    {
+      "concept": "operation.assignment.status.committed",
+      "locale": "en",
+      "value": "Committed"
+    },
+    {
+      "concept": "operation.action.commit",
+      "locale": "en",
+      "use": "action",
+      "value": "Take on this role"
+    },
+    {
+      "concept": "operation.action.commit",
+      "locale": "en",
+      "use": "action",
+      "form": "short",
+      "value": "Take on"
+    },
+    {
+      "concept": "operation.action.withdraw",
+      "locale": "en",
+      "use": "action",
+      "value": "Withdraw"
+    },
+    {
+      "concept": "operation.org.community",
+      "locale": "en",
+      "value": "Community"
+    },
+    {
+      "concept": "operation.chapter.meeting",
+      "locale": "en",
+      "value": "Regular meeting"
+    },
+    {
+      "concept": "operation.message.commitment_confirmed",
+      "locale": "en",
+      "use": "message",
+      "value": "{actor} has taken on the {role} role for “{session}”."
+    },
+    {
+      "concept": "operation.message.open_slots",
+      "locale": "en",
+      "use": "message",
+      "form": "plural.one",
+      "value": "There is {count} open slot."
+    },
+    {
+      "concept": "operation.message.open_slots",
+      "locale": "en",
+      "use": "message",
+      "form": "plural.other",
+      "value": "There are {count} open slots."
+    },
+    {
+      "concept": "operation.training.instructor",
+      "locale": "en",
+      "value": "Instructor"
+    },
+    {
+      "concept": "operation.assignment.legacy_entry",
+      "locale": "en",
+      "value": "Legacy entry"
+    },
+    {
+      "concept": "operation.assignment.role",
+      "locale": "en",
+      "value": "Role"
+    },
+    {
+      "concept": "operation.assignment.assignee",
+      "locale": "en",
+      "value": "Assignee"
+    },
+    {
+      "concept": "operation.assignment.status",
+      "locale": "en",
+      "value": "Status"
+    }
+  ],
+  "aliases": [
+    {
+      "concept": "operation.chapter.meeting",
+      "locale": "en",
+      "value": "session"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "en",
+      "value": "slot"
+    },
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "en",
+      "value": "instructor"
+    }
+  ]
+}

@@ -1,0 +1,590 @@
+{
+  "format": "terminology-core.vectors/1",
+  "description": "Precedence, locale fallback, forms, versions and lifecycle.",
+  "registry": {
+    "config": "examples/terminology.config.json"
+  },
+  "cases": [
+    {
+      "id": "standard-ja",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "locale": "ja"
+      },
+      "expect": {
+        "status": "resolved",
+        "text": "担当引受",
+        "source.layer": "standard",
+        "concept.id": "opc-0007"
+      }
+    },
+    {
+      "id": "standard-en",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "locale": "en"
+      },
+      "expect": {
+        "text": "Commitment",
+        "locale": "en"
+      }
+    },
+    {
+      "id": "org-dna-ja",
+      "description": "highest version of a pack is selected by default",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.dna-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "コミットメント",
+        "source.layer": "tenant",
+        "source.tenant": "org.dna-sample",
+        "source.version": "1.1.0",
+        "concept.id": "opc-0007"
+      }
+    },
+    {
+      "id": "org-dna-ja-pinned-v1",
+      "description": "version pin reproduces the earlier dictionary; id unchanged",
+      "op": "resolve",
+      "registry": {
+        "pins": {
+          "org.dna-sample.operation": "1.0.0"
+        }
+      },
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.dna-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "コミット",
+        "source.version": "1.0.0",
+        "concept.id": "opc-0007"
+      }
+    },
+    {
+      "id": "unknown-pin",
+      "op": "resolve",
+      "registry": {
+        "pins": {
+          "org.dna-sample.operation": "9.9.9"
+        }
+      },
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "locale": "ja"
+      },
+      "expect_error": "unknown_pin"
+    },
+    {
+      "id": "org-harbor-en",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.harbor-sample",
+        "locale": "en"
+      },
+      "expect": {
+        "text": "Pledge",
+        "source.tenant": "org.harbor-sample"
+      }
+    },
+    {
+      "id": "org-harbor-ja",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.harbor-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "プレッジ"
+      }
+    },
+    {
+      "id": "accept-dna-ja-chapter",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.dna-sample",
+        "locale": "ja",
+        "contexts": [
+          "type:chapter"
+        ]
+      },
+      "expect": {
+        "text": "チャプター",
+        "source.context": "type:chapter",
+        "source.rank": 1
+      }
+    },
+    {
+      "id": "accept-dna-ja-nocontext",
+      "description": "Chapter wording is limited to the chapter context; the general concept keeps the standard label",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.dna-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "コミュニティ",
+        "source.layer": "standard"
+      }
+    },
+    {
+      "id": "accept-dna-en-chapter",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.dna-sample",
+        "locale": "en",
+        "contexts": [
+          "type:chapter"
+        ]
+      },
+      "expect": {
+        "text": "Chapter"
+      }
+    },
+    {
+      "id": "accept-dna-en-nocontext",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.dna-sample",
+        "locale": "en"
+      },
+      "expect": {
+        "text": "Community"
+      }
+    },
+    {
+      "id": "accept-harbor-ja-chapter",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.harbor-sample",
+        "locale": "ja",
+        "contexts": [
+          "type:chapter"
+        ]
+      },
+      "expect": {
+        "text": "サークル"
+      }
+    },
+    {
+      "id": "accept-harbor-ja-nocontext",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.harbor-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "コミュニティ"
+      }
+    },
+    {
+      "id": "accept-harbor-en-chapter",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.harbor-sample",
+        "locale": "en",
+        "contexts": [
+          "type:chapter"
+        ]
+      },
+      "expect": {
+        "text": "Circle"
+      }
+    },
+    {
+      "id": "accept-harbor-en-nocontext",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.org.community",
+        "tenant": "org.harbor-sample",
+        "locale": "en"
+      },
+      "expect": {
+        "text": "Community"
+      }
+    },
+    {
+      "id": "business-context-wins",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.training.participant",
+        "tenant": "org.dna-sample",
+        "locale": "ja",
+        "contexts": [
+          "operation.training"
+        ]
+      },
+      "expect": {
+        "text": "受講者",
+        "source.context": "operation.training"
+      }
+    },
+    {
+      "id": "org-wide-without-context",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.training.participant",
+        "tenant": "org.dna-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "参加メンバー",
+        "source.context": null
+      }
+    },
+    {
+      "id": "context-list-most-specific-first",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.training.participant",
+        "tenant": "org.dna-sample",
+        "locale": "ja",
+        "contexts": [
+          "operation.training.onboarding",
+          "operation.training"
+        ]
+      },
+      "expect": {
+        "text": "受講者",
+        "fallback.context": true
+      }
+    },
+    {
+      "id": "standard-when-no-tenant-label",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.status.open",
+        "tenant": "org.dna-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "募集中",
+        "source.layer": "standard",
+        "fallback.scope": true
+      }
+    },
+    {
+      "id": "locale-truncation",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.dna-sample",
+        "locale": "en-US"
+      },
+      "expect": {
+        "text": "Commit",
+        "locale": "en",
+        "fallback.locale": false,
+        "fallback.locale_truncated": true
+      }
+    },
+    {
+      "id": "locale-canonical-case",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "locale": "EN-us"
+      },
+      "expect": {
+        "text": "Commitment",
+        "request.locale": "en-US"
+      }
+    },
+    {
+      "id": "locale-to-default",
+      "description": "falls to the default locale (ja); tenant label still preferred within that locale",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "tenant": "org.dna-sample",
+        "locale": "fr-CA"
+      },
+      "expect": {
+        "text": "コミットメント",
+        "locale": "ja",
+        "fallback.locale": true
+      }
+    },
+    {
+      "id": "locale-before-scope",
+      "description": "a standard label in the requested locale beats a tenant label in another locale",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.status.committed",
+        "tenant": "org.dna-sample",
+        "locale": "en"
+      },
+      "expect": {
+        "text": "Committed",
+        "source.layer": "standard"
+      }
+    },
+    {
+      "id": "rtl-direction",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.training.role.trainer",
+        "tenant": "org.harbor-sample",
+        "locale": "ar"
+      },
+      "expect": {
+        "text": "الميسّر",
+        "direction": "rtl"
+      }
+    },
+    {
+      "id": "rtl-missing-falls-back-ltr",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.status.open",
+        "tenant": "org.harbor-sample",
+        "locale": "ar"
+      },
+      "expect": {
+        "text": "募集中",
+        "locale": "ja",
+        "direction": "ltr",
+        "fallback.locale": true
+      }
+    },
+    {
+      "id": "action-unit-standard",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.action.commit",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "担当を引き受ける",
+        "use": "action"
+      }
+    },
+    {
+      "id": "action-unit-dna",
+      "description": "action label is an independent unit, not noun + verb",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.action.commit",
+        "tenant": "org.dna-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "コミットする"
+      }
+    },
+    {
+      "id": "action-short-form",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.action.commit",
+        "locale": "ja",
+        "form": "short"
+      },
+      "expect": {
+        "text": "引き受ける",
+        "form": "short"
+      }
+    },
+    {
+      "id": "short-falls-to-tenant-default",
+      "description": "tenant vocabulary outranks a standard short form",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.action.commit",
+        "tenant": "org.dna-sample",
+        "locale": "ja",
+        "form": "short"
+      },
+      "expect": {
+        "text": "コミットする",
+        "form": "default",
+        "fallback.form": true
+      }
+    },
+    {
+      "id": "noun-use-on-action-refused",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.action.commit",
+        "use": "noun",
+        "locale": "ja"
+      },
+      "expect_error": "use_not_allowed"
+    },
+    {
+      "id": "plural-en-one",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.training.session",
+        "locale": "en",
+        "form": "plural",
+        "count": 1
+      },
+      "expect": {
+        "text": "Session",
+        "form": "plural.one"
+      }
+    },
+    {
+      "id": "plural-en-other",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.training.session",
+        "locale": "en",
+        "form": "plural",
+        "count": 3
+      },
+      "expect": {
+        "text": "Sessions",
+        "form": "plural.other"
+      }
+    },
+    {
+      "id": "plural-en-zero-is-other",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.training.session",
+        "locale": "en",
+        "form": "plural",
+        "count": 0
+      },
+      "expect": {
+        "text": "Sessions"
+      }
+    },
+    {
+      "id": "plural-ja-falls-to-default",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.training.session",
+        "locale": "ja",
+        "form": "plural",
+        "count": 3
+      },
+      "expect": {
+        "text": "開催枠",
+        "form": "default",
+        "fallback.form": true
+      }
+    },
+    {
+      "id": "plural-tenant",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.training.session",
+        "tenant": "org.harbor-sample",
+        "locale": "en",
+        "form": "plural",
+        "count": 2
+      },
+      "expect": {
+        "text": "Workshops"
+      }
+    },
+    {
+      "id": "plural-requires-count",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.training.session",
+        "locale": "en",
+        "form": "plural"
+      },
+      "expect_error": "invalid_request"
+    },
+    {
+      "id": "lookup-by-id",
+      "op": "resolve",
+      "args": {
+        "concept": "opc-0007",
+        "tenant": "org.dna-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "text": "コミットメント",
+        "concept.key": "operation.assignment.commitment"
+      }
+    },
+    {
+      "id": "unknown-concept",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.not_defined",
+        "locale": "ja"
+      },
+      "expect": {
+        "status": "unknown_concept",
+        "text": null,
+        "display_fallback": "operation.not_defined"
+      }
+    },
+    {
+      "id": "deprecated-warns",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.training.instructor",
+        "locale": "ja"
+      },
+      "expect": {
+        "status": "resolved",
+        "text": "指導員",
+        "warnings.0.code": "concept_deprecated",
+        "warnings.0.replaced_by": "operation.training.role.trainer"
+      }
+    },
+    {
+      "id": "retired-resolves-for-history",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.legacy_entry",
+        "locale": "ja"
+      },
+      "expect": {
+        "status": "resolved",
+        "text": "旧担当記録",
+        "warnings.0.code": "concept_retired"
+      }
+    },
+    {
+      "id": "missing-label",
+      "description": "message only has plural forms in ja; default form request finds nothing and does not borrow another unit",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.message.open_slots",
+        "locale": "ja"
+      },
+      "expect": {
+        "status": "missing",
+        "text": null,
+        "display_fallback": "operation.message.open_slots"
+      }
+    },
+    {
+      "id": "snapshot-returned",
+      "op": "resolve",
+      "args": {
+        "concept": "operation.assignment.commitment",
+        "locale": "ja"
+      },
+      "expect": {
+        "source.pack": "std.operation.ja",
+        "source.version": "1.0.0"
+      }
+    }
+  ]
+}

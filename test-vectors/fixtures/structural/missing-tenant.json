@@ -1,0 +1,7 @@
+{
+  "format": "terminology-core.dictionary/1",
+  "pack": "org.broken.operation",
+  "version": "1.0.0",
+  "layer": "tenant",
+  "labels": []
+}

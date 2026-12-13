@@ -1,0 +1,129 @@
+{
+  "format": "terminology-core.vectors/1",
+  "description": "Alias / label search: multiple candidates, homonyms, isolation.",
+  "registry": {
+    "config": "examples/terminology.config.json"
+  },
+  "cases": [
+    {
+      "id": "homonym-ja-dna",
+      "description": "same word maps to two concepts; both are returned, never merged",
+      "op": "search",
+      "args": {
+        "query": "コミット",
+        "tenant": "org.dna-sample",
+        "locale": "ja"
+      },
+      "expect": {
+        "candidate_keys": [
+          "operation.action.commit",
+          "operation.assignment.commitment",
+          "operation.action.withdraw",
+          "operation.assignment.status.committed"
+        ],
+        "ambiguous": true,
+        "candidates.0.match": "exact"
+      }
+    },
+    {
+      "id": "homonym-en-session",
+      "op": "search",
+      "args": {
+        "query": "Session",
+        "locale": "en"
+      },
+      "expect": {
+        "candidate_keys": [
+          "operation.chapter.meeting",
+          "operation.training.session"
+        ],
+        "ambiguous": true
+      }
+    },
+    {
+      "id": "tenant-alias-isolated",
+      "description": "DNA aliases are invisible to another tenant",
+      "op": "search",
+      "args": {
+        "query": "コミット",
+        "tenant": "org.harbor-sample"
+      },
+      "expect": {
+        "candidate_keys": []
+      }
+    },
+    {
+      "id": "standard-alias",
+      "op": "search",
+      "args": {
+        "query": "例会",
+        "locale": "ja"
+      },
+      "expect": {
+        "candidate_keys": [
+          "operation.chapter.meeting"
+        ],
+        "candidates.0.via": "alias",
+        "ambiguous": false
+      }
+    },
+    {
+      "id": "nfkc-casefold",
+      "op": "search",
+      "args": {
+        "query": "  ＳＬＯＴ ",
+        "locale": "en"
+      },
+      "expect": {
+        "candidate_keys": [
+          "operation.training.session"
+        ]
+      }
+    },
+    {
+      "id": "retired-excluded",
+      "op": "search",
+      "args": {
+        "query": "旧担当",
+        "locale": "ja"
+      },
+      "expect": {
+        "candidate_keys": []
+      }
+    },
+    {
+      "id": "retired-included-on-request",
+      "op": "search",
+      "args": {
+        "query": "旧担当",
+        "locale": "ja",
+        "include_retired": true
+      },
+      "expect": {
+        "candidate_keys": [
+          "operation.assignment.legacy_entry"
+        ],
+        "candidates.0.concept.status": "retired"
+      }
+    },
+    {
+      "id": "messages-not-searchable",
+      "op": "search",
+      "args": {
+        "query": "しました",
+        "tenant": "org.dna-sample"
+      },
+      "expect": {
+        "candidate_keys": []
+      }
+    },
+    {
+      "id": "query-with-control-char",
+      "op": "search",
+      "args": {
+        "query": "コミ\u0000ット"
+      },
+      "expect_error": "invalid_request"
+    }
+  ]
+}

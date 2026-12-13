@@ -1,0 +1,155 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "std.operation.ja",
+  "version": "1.0.0",
+  "layer": "standard",
+  "description": "Standard Japanese labels (illustrative).",
+  "labels": [
+    {
+      "concept": "operation.training",
+      "locale": "ja",
+      "value": "トレーニング"
+    },
+    {
+      "concept": "operation.training.plan",
+      "locale": "ja",
+      "value": "トレーニング計画"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "ja",
+      "value": "開催枠"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "ja",
+      "form": "short",
+      "value": "枠"
+    },
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "ja",
+      "value": "講師"
+    },
+    {
+      "concept": "operation.training.participant",
+      "locale": "ja",
+      "value": "参加者"
+    },
+    {
+      "concept": "operation.assignment",
+      "locale": "ja",
+      "value": "担当割当"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja",
+      "value": "担当引受"
+    },
+    {
+      "concept": "operation.assignment.status.open",
+      "locale": "ja",
+      "value": "募集中"
+    },
+    {
+      "concept": "operation.assignment.status.committed",
+      "locale": "ja",
+      "value": "引受済み"
+    },
+    {
+      "concept": "operation.action.commit",
+      "locale": "ja",
+      "use": "action",
+      "value": "担当を引き受ける"
+    },
+    {
+      "concept": "operation.action.commit",
+      "locale": "ja",
+      "use": "action",
+      "form": "short",
+      "value": "引き受ける"
+    },
+    {
+      "concept": "operation.action.withdraw",
+      "locale": "ja",
+      "use": "action",
+      "value": "引受を取り消す"
+    },
+    {
+      "concept": "operation.org.community",
+      "locale": "ja",
+      "value": "コミュニティ"
+    },
+    {
+      "concept": "operation.chapter.meeting",
+      "locale": "ja",
+      "value": "定例会"
+    },
+    {
+      "concept": "operation.message.commitment_confirmed",
+      "locale": "ja",
+      "use": "message",
+      "value": "{actor}さんが「{session}」の{role}を引き受けました。"
+    },
+    {
+      "concept": "operation.message.open_slots",
+      "locale": "ja",
+      "use": "message",
+      "form": "plural.other",
+      "value": "募集中の枠が{count}件あります。"
+    },
+    {
+      "concept": "operation.training.instructor",
+      "locale": "ja",
+      "value": "指導員"
+    },
+    {
+      "concept": "operation.assignment.legacy_entry",
+      "locale": "ja",
+      "value": "旧担当記録"
+    },
+    {
+      "concept": "operation.assignment.role",
+      "locale": "ja",
+      "value": "役割"
+    },
+    {
+      "concept": "operation.assignment.assignee",
+      "locale": "ja",
+      "value": "担当者"
+    },
+    {
+      "concept": "operation.assignment.status",
+      "locale": "ja",
+      "value": "状態"
+    }
+  ],
+  "aliases": [
+    {
+      "concept": "operation.training.session",
+      "locale": "ja",
+      "value": "セッション"
+    },
+    {
+      "concept": "operation.chapter.meeting",
+      "locale": "ja",
+      "value": "セッション"
+    },
+    {
+      "concept": "operation.chapter.meeting",
+      "locale": "ja",
+      "value": "例会"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja",
+      "value": "引受"
+    },
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "ja",
+      "value": "トレーナー"
+    }
+  ]
+}
