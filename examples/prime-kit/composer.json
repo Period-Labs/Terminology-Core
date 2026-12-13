@@ -1,0 +1,17 @@
+{
+  "name": "period/terminology-core-prime-kit-pilot",
+  "type": "project",
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/Period-Labs/Prime-Kit.git"
+    }
+  ],
+  "require": {
+    "php": ">=8.1",
+    "period/prime-kit": "dev-feature/php-realization#19e882e1a7e2c757ae38c90798793c0b8bdd5697"
+  },
+  "scripts": {
+    "test": "@php verify.php"
+  }
+}
