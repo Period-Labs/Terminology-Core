@@ -13,6 +13,10 @@ scope: Terminology-Core
 relations:
   - type: depends_on
     target: terminology-core-spec
+  - type: required_by
+    target: operation-integration-runbook
+  - type: required_by
+    target: terminology-core-test-plan
 ---
 
 # Terminology Core Public Contract (`terminology-core/1`)
@@ -26,6 +30,14 @@ This document defines the data and operations that every implementation and adap
 The contract covers the dictionary file format, consumer configuration, the operations `resolve`, `format`, `search`, `validate`, `compat` and `audit_record`, error codes, and the test vector format. Transport (in-process, HTTP, CLI) is not part of the contract. The JSON shapes below are.
 
 ## Requirements
+
+A conformant implementation must do all of the following:
+- Accept dictionary packs in the format of §1 and reject the invalid parts with the listed diagnostic codes.
+- Load packs according to the consumer configuration of §2.
+- Implement `resolve`, `format`, `search`, `validate`, `compat` and `audit_record` with exactly the JSON shapes and error codes of §3–§7. This includes the normative lookup precedence in §3.
+- Pass every test vector of §9.
+
+The CLI of §8 belongs to the reference implementation only. Words such as "must" and "never" are normative. Examples are illustrative.
 
 ### 1. Dictionary pack (`terminology-core.dictionary/1`)
 
@@ -50,7 +62,7 @@ JSON Schema: [`dictionary.schema.json`](dictionary.schema.json). UTF-8 JSON, at 
 | Field | Rule |
 |---|---|
 | `layer` | `concepts` (defines concepts, requires `namespaces` and `concepts`), `standard` (labels and aliases; the `tenant` field must be absent, not even `null`), `tenant` (labels and aliases, requires `tenant`) |
-| `pack` | `^[a-z0-9][a-z0-9._-]{2,99}$`. A `tenant` pack id must start with `<tenant>.` (`pack_tenant_mismatch`). One pack id belongs to exactly one (`layer`, `tenant`); if loaded versions disagree, every version of that id is dropped (`pack_identity_changed`). |
+| `pack` | `^[a-z0-9][a-z0-9._-]{2,99}$`. A `tenant` pack id must start with `<tenant>.` (`pack_tenant_mismatch`). One pack id belongs to exactly one (`layer`, `tenant`); if loaded versions disagree, every version of that id is dropped (`pack_identity_changed`). Known limitation: the prefix check cannot tell nested tenant ids apart. A tenant `org` could publish `org.dna-sample.operation`. That fails closed: the pack is dropped, `validate` reports an error, and the affected tenant falls back to the standard display. Nothing is taken over or leaked. Operators must not register a tenant id that is a dot-prefix of another. |
 | concept `key` | `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$`, at most 128 characters, inside a declared namespace |
 | concept `id` | `^[a-z0-9][a-z0-9_-]{2,63}$`, unique, never reused |
 | concept `kind` / `status` | `entity\|role\|state\|action\|message` / `active\|deprecated\|retired` |
@@ -61,7 +73,7 @@ JSON Schema: [`dictionary.schema.json`](dictionary.schema.json). UTF-8 JSON, at 
 | `version` | `MAJOR.MINOR.PATCH` |
 | Entry objects | Concept, label and alias objects are **closed**. An unknown field (for example a misspelt `contxt`) rejects that entry with the error `unknown_entry_field`; it is never ignored, because ignoring it would widen a context-specific label to the whole scope. Optional fields are either absent or valid; `null` is not a value (`context: null` is `invalid_context`). Unknown **top-level** fields only give the warning `unknown_field`, as the schema allows them. |
 
-The schema and the loader agree: a pack the schema rejects is always rejected with an error by `validate` (checked by `tests/test_core.py::test_schema_never_more_lenient_than_loader`). The loader additionally enforces semantic rules the schema cannot express.
+The schema and the loader are aligned, but they are **not guaranteed to be identical**. Every example and fixture in this repository that the schema rejects is also rejected with an error by `validate`. `tests/test_core.py::test_schema_never_more_lenient_than_loader` checks this. Known residual differences are accepted by the loader without effect on resolution: a `namespaces` value that is not an array in a non-`concepts` pack, and a `$schema` value that is not a string. The loader also enforces semantic rules the schema cannot express, such as the tenant prefix of a pack id, pack identity across versions, namespaces, kinds and uses, placeholders, conflicts and the Unicode text rules. Treat `validate`, not the schema alone, as the acceptance check.
 
 Text rules: see the spec, "Locale, Unicode and grammar".
 

@@ -10,7 +10,13 @@ updated_at: 2026-12-14
 owners:
   - period-labs
 scope: Terminology-Core
-relations: []
+relations:
+  - type: required_by
+    target: terminology-core-public-contract-spec
+  - type: informed_by
+    target: reference-implementation-decision
+  - type: validated_by
+    target: terminology-core-test-plan
 ---
 
 # Terminology Core Specification
@@ -47,6 +53,8 @@ Out of scope, and left to adapters and consumers:
 - Rewriting stored free text, such as Library articles or user content.
 
 ## Requirements
+
+Terminology Core must keep each business concept's identity (key and id) fixed while its display words vary by tenant, business context and locale. It must resolve a display unit deterministically along one documented path: the requested language first, from the business context through the organization to the standard layer, and then the standard display in the default locale. It must never consult another tenant's dictionary. It must reject invalid dictionary entries and malformed requests with stable diagnostics and error codes, instead of guessing. Every result must report the source, version and snapshot. The result must give renderers what they need to escape and isolate output safely, and it must give consumers what they need to audit and reproduce past displays. The subsections below state each requirement. The language-neutral rules are in the [public contract](../contracts/terminology-core-public-contract-spec.md) and in `test-vectors/`.
 
 ### Term model
 

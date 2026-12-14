@@ -52,6 +52,14 @@ What is not implemented:
 
 ## Procedure
 
+Operation connects in four steps, without changing any Operation data:
+1. Lay out its own concept and dictionary packs.
+2. Validate them in CI.
+3. Resolve labels through a local adapter behind a `TerminologyResolver` interface.
+4. Later, swap the adapter for the shared core while keeping the packs, keys and ids unchanged.
+
+Each step is described below.
+
 ### 1. Lay out the dictionaries in Operation
 
 Suggested layout inside the Operation repository:
