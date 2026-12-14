@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "org.dna-sample.operation",
+  "version": "9.0.0",
+  "layer": "standard",
+  "description": "Fictional: a standard pack reuses a tenant pack id.",
+  "labels": [
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja",
+      "value": "標準扱い"
+    }
+  ]
+}

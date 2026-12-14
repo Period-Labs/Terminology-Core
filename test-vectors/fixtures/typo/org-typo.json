@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "org.typo-sample.operation",
+  "version": "1.0.0",
+  "layer": "tenant",
+  "tenant": "org.typo-sample",
+  "description": "Fictional tenant with a misspelt field; the entry must be rejected, not widened.",
+  "labels": [
+    {
+      "concept": "operation.org.community",
+      "locale": "ja",
+      "contxt": "type:chapter",
+      "value": "支部"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja",
+      "value": "引受"
+    }
+  ],
+  "aliases": [
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja",
+      "valu": "ひきうけ"
+    }
+  ]
+}

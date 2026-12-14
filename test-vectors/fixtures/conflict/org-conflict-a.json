@@ -1,0 +1,25 @@
+{
+  "format": "terminology-core.dictionary/1",
+  "pack": "org.conflict-sample.a",
+  "version": "1.0.0",
+  "layer": "tenant",
+  "tenant": "org.conflict-sample",
+  "labels": [
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja",
+      "value": "引受A"
+    },
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "ja",
+      "value": "講師役"
+    },
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "ja",
+      "context": "operation.training",
+      "value": "文脈講師A"
+    }
+  ]
+}

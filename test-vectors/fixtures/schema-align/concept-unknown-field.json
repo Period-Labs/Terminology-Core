@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "sample.extra.concepts",
+  "version": "1.0.0",
+  "layer": "concepts",
+  "namespaces": [
+    "sample_extra"
+  ],
+  "concepts": [
+    {
+      "key": "sample_extra.thing",
+      "id": "sx-0001",
+      "kind": "entity",
+      "definition": {
+        "en": "A fictional thing."
+      },
+      "note": "unknown field"
+    },
+    {
+      "key": "sample_extra.other",
+      "id": "sx-0002",
+      "kind": "entity",
+      "definition": {
+        "en": "Another fictional thing."
+      },
+      "replaced_by": null
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "format": "terminology-core.dictionary/1",
+  "pack": "std.broken",
+  "version": "1.0.0",
+  "layer": "standard",
+  "concepts": [
+    {
+      "key": "operation.x",
+      "id": "opc-9999",
+      "kind": "entity",
+      "definition": {
+        "en": "x"
+      }
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "format": "terminology-core.dictionary/1",
+  "pack": "sample.operation.concepts",
+  "version": "1.1.0",
+  "layer": "concepts",
+  "namespaces": [
+    "operation"
+  ],
+  "description": "Illustrative concept registry for the DNA Operation pilot. The authoritative registry belongs to Operation.",
+  "concepts": [
+    {
+      "key": "operation.training",
+      "id": "opc-0001",
+      "kind": "entity",
+      "definition": {
+        "ja": "会員の役割遂行を支援する学習機会。",
+        "en": "A learning opportunity that helps members carry out their roles."
+      }
+    },
+    {
+      "key": "operation.training.plan",
+      "id": "opc-0002",
+      "kind": "entity",
+      "definition": {
+        "ja": "一定期間のトレーニング開催と担当の計画。",
+        "en": "A plan of training sessions and assignments for a period."
+      }
+    },
+    {
+      "key": "operation.training.session",
+      "id": "opc-0003",
+      "kind": "entity",
+      "definition": {
+        "ja": "トレーニングを実施する日時・形式の枠。",
+        "en": "A dated slot in which a training is delivered."
+      },
+      "status": "deprecated"
+    },
+    {
+      "key": "operation.training.role.trainer",
+      "id": "opc-0004",
+      "kind": "role",
+      "definition": {
+        "ja": "開催枠で内容を伝える担当役割。",
+        "en": "The assigned role that delivers the content of a session."
+      }
+    },
+    {
+      "key": "operation.training.participant",
+      "id": "opc-0005",
+      "kind": "role",
+      "definition": {
+        "ja": "開催枠に参加して学ぶ人の役割。",
+        "en": "The role of a person who attends a session to learn."
+      }
+    },
+    {
+      "key": "operation.assignment",
+      "id": "opc-0006",
+      "kind": "entity",
+      "definition": {
+        "ja": "役割と担当者の対応付け。",
+        "en": "A pairing of a role with the person responsible for it."
+      }
+    },
+    {
+      "key": "operation.assignment.commitment",
+      "id": "opc-0007",
+      "kind": "entity",
+      "definition": {
+        "ja": "担当者が割当を自ら引き受けた記録。",
+        "en": "A record that a person has accepted an assignment."
+      }
+    },
+    {
+      "key": "operation.assignment.status.open",
+      "id": "opc-0008",
+      "kind": "state",
+      "definition": {
+        "ja": "担当者が未確定で募集中の状態。",
+        "en": "No one has accepted the assignment yet."
+      }
+    },
+    {
+      "key": "operation.assignment.status.committed",
+      "id": "opc-0009",
+      "kind": "state",
+      "definition": {
+        "ja": "担当者が引き受け済みの状態。",
+        "en": "A person has accepted the assignment."
+      }
+    },
+    {
+      "key": "operation.action.commit",
+      "id": "opc-0010",
+      "kind": "action",
+      "definition": {
+        "ja": "割当を引き受ける操作。",
+        "en": "The operation of accepting an assignment."
+      }
+    },
+    {
+      "key": "operation.action.withdraw",
+      "id": "opc-0011",
+      "kind": "action",
+      "definition": {
+        "ja": "引き受けた割当を取り消す操作。",
+        "en": "The operation of withdrawing an accepted assignment."
+      }
+    },
+    {
+      "key": "operation.org.community",
+      "id": "opc-0012",
+      "kind": "entity",
+      "definition": {
+        "ja": "会員が所属する地域単位の集まり。",
+        "en": "A local group that members belong to."
+      }
+    },
+    {
+      "key": "operation.chapter.meeting",
+      "id": "opc-0013",
+      "kind": "entity",
+      "definition": {
+        "ja": "所属単位で定期的に開く会合。",
+        "en": "A recurring meeting held by a local group."
+      }
+    },
+    {
+      "key": "operation.message.commitment_confirmed",
+      "id": "opc-0014",
+      "kind": "message",
+      "definition": {
+        "ja": "担当引受が確定したことを知らせる文。",
+        "en": "Notice that someone has accepted an assignment."
+      },
+      "params": [
+        "actor",
+        "role",
+        "session"
+      ]
+    },
+    {
+      "key": "operation.message.open_slots",
+      "id": "opc-0015",
+      "kind": "message",
+      "definition": {
+        "ja": "募集中の枠の件数を知らせる文。",
+        "en": "Notice of how many slots are still open."
+      },
+      "params": [
+        "count"
+      ]
+    },
+    {
+      "key": "operation.training.instructor",
+      "id": "opc-0016",
+      "kind": "role",
+      "definition": {
+        "ja": "講師の旧称。operation.training.role.trainer を使う。",
+        "en": "Former key for trainer; use operation.training.role.trainer."
+      },
+      "status": "deprecated",
+      "replaced_by": "operation.training.role.trainer"
+    },
+    {
+      "key": "operation.assignment.legacy_entry",
+      "id": "opc-0017",
+      "kind": "entity",
+      "definition": {
+        "ja": "移行前の担当記録。新規には使わない。",
+        "en": "A pre-migration assignment record. Not for new data."
+      },
+      "status": "retired"
+    },
+    {
+      "key": "operation.assignment.role",
+      "id": "opc-0018",
+      "kind": "entity",
+      "definition": {
+        "ja": "割当で担う役割の種類。",
+        "en": "The kind of role held through an assignment."
+      }
+    },
+    {
+      "key": "operation.assignment.assignee",
+      "id": "opc-0019",
+      "kind": "role",
+      "definition": {
+        "ja": "割当を担う人。",
+        "en": "The person who holds an assignment."
+      }
+    },
+    {
+      "key": "operation.assignment.status",
+      "id": "opc-0020",
+      "kind": "entity",
+      "definition": {
+        "ja": "割当の進行状態。",
+        "en": "The progress state of an assignment."
+      }
+    },
+    {
+      "key": "operation.training.venue",
+      "id": "opc-0021",
+      "kind": "entity",
+      "definition": {
+        "en": "Where a session takes place.",
+        "ja": "開催枠の実施場所。"
+      }
+    }
+  ]
+}

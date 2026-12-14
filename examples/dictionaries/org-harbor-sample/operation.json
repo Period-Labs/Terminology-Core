@@ -1,0 +1,120 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "org.harbor-sample.operation",
+  "version": "1.0.0",
+  "layer": "tenant",
+  "tenant": "org.harbor-sample",
+  "description": "Fictional organization (Harbor Learning Guild) used to show a second tenant and an RTL locale.",
+  "labels": [
+    {
+      "concept": "operation.training.session",
+      "locale": "en",
+      "value": "Workshop"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "en",
+      "form": "plural.one",
+      "value": "Workshop"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "en",
+      "form": "plural.other",
+      "value": "Workshops"
+    },
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "en",
+      "value": "Facilitator"
+    },
+    {
+      "concept": "operation.training.participant",
+      "locale": "en",
+      "value": "Attendee"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "en",
+      "value": "Pledge"
+    },
+    {
+      "concept": "operation.assignment.status.committed",
+      "locale": "en",
+      "value": "Pledged"
+    },
+    {
+      "concept": "operation.action.commit",
+      "locale": "en",
+      "use": "action",
+      "value": "Pledge to lead"
+    },
+    {
+      "concept": "operation.org.community",
+      "locale": "en",
+      "context": "type:chapter",
+      "value": "Circle"
+    },
+    {
+      "concept": "operation.message.commitment_confirmed",
+      "locale": "en",
+      "use": "message",
+      "value": "{actor} pledged to lead as {role} for “{session}”."
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "ja",
+      "value": "ワークショップ"
+    },
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "ja",
+      "value": "ファシリテーター"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja",
+      "value": "プレッジ"
+    },
+    {
+      "concept": "operation.org.community",
+      "locale": "ja",
+      "context": "type:chapter",
+      "value": "サークル"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "ar",
+      "value": "ورشة عمل"
+    },
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "ar",
+      "value": "الميسّر"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ar",
+      "value": "تعهّد"
+    },
+    {
+      "concept": "operation.message.commitment_confirmed",
+      "locale": "ar",
+      "use": "message",
+      "value": "تعهّد {actor} بدور {role} في «{session}»."
+    }
+  ],
+  "aliases": [
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "en",
+      "value": "host"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "en",
+      "value": "session"
+    }
+  ]
+}

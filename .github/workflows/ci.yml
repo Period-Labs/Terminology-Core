@@ -1,0 +1,23 @@
+name: core
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      # Test-only dependency: schema/loader conformance test. The core itself stays stdlib-only.
+      - run: python3 -m pip install jsonschema==4.23.0
+      - run: python3 bin/term validate
+      - run: python3 bin/term vectors
+      - run: python3 -m unittest discover -s tests -v

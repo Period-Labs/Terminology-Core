@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "sample.empty.concepts",
+  "version": "1.0.0",
+  "layer": "concepts",
+  "namespaces": [
+    "empty"
+  ]
+}

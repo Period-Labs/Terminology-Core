@@ -1,0 +1,105 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "org.dna-sample.operation",
+  "version": "1.1.0",
+  "layer": "tenant",
+  "tenant": "org.dna-sample",
+  "description": "Sample DNA vocabulary for explanation only. The authoritative DNA dictionary belongs to Operation.",
+  "labels": [
+    {
+      "concept": "operation.training.session",
+      "locale": "ja",
+      "value": "トレーニング開催枠"
+    },
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "ja",
+      "value": "トレーナー"
+    },
+    {
+      "concept": "operation.training.participant",
+      "locale": "ja",
+      "value": "参加メンバー"
+    },
+    {
+      "concept": "operation.training.participant",
+      "locale": "ja",
+      "context": "operation.training",
+      "value": "受講者"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja",
+      "value": "コミットメント"
+    },
+    {
+      "concept": "operation.assignment.status.committed",
+      "locale": "ja",
+      "value": "コミット済み"
+    },
+    {
+      "concept": "operation.action.commit",
+      "locale": "ja",
+      "use": "action",
+      "value": "コミットする"
+    },
+    {
+      "concept": "operation.action.withdraw",
+      "locale": "ja",
+      "use": "action",
+      "value": "コミットを取り消す"
+    },
+    {
+      "concept": "operation.org.community",
+      "locale": "ja",
+      "context": "type:chapter",
+      "value": "チャプター"
+    },
+    {
+      "concept": "operation.message.commitment_confirmed",
+      "locale": "ja",
+      "use": "message",
+      "value": "{actor}さんが「{session}」の{role}にコミットしました。"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "en",
+      "value": "Training slot"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "en",
+      "value": "Commit"
+    },
+    {
+      "concept": "operation.action.commit",
+      "locale": "en",
+      "use": "action",
+      "value": "Commit"
+    },
+    {
+      "concept": "operation.org.community",
+      "locale": "en",
+      "context": "type:chapter",
+      "value": "Chapter"
+    }
+  ],
+  "aliases": [
+    {
+      "concept": "operation.action.commit",
+      "locale": "ja",
+      "value": "コミット"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja",
+      "value": "コミット"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "ja",
+      "value": "開催枠"
+    }
+  ]
+}

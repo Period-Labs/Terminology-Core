@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "std.null-tenant",
+  "version": "1.0.0",
+  "layer": "standard",
+  "tenant": null,
+  "labels": []
+}

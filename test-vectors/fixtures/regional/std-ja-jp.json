@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "std.operation.ja-jp-sample",
+  "version": "1.0.0",
+  "layer": "standard",
+  "description": "Fictional regional standard labels (ja-JP) for precedence tests.",
+  "labels": [
+    {
+      "concept": "operation.org.community",
+      "locale": "ja-JP",
+      "value": "コミュニティ（JP）"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja-JP",
+      "value": "担当引受（JP）"
+    }
+  ]
+}

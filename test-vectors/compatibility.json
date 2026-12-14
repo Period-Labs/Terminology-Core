@@ -1,0 +1,52 @@
+{
+  "format": "terminology-core.vectors/1",
+  "description": "Concept registry evolution: keys and ids are permanent.",
+  "registry": {
+    "config": "examples/terminology.config.json"
+  },
+  "cases": [
+    {
+      "id": "breaking-change-detected",
+      "op": "compat",
+      "registry": {
+        "paths": [
+          "examples/concepts"
+        ]
+      },
+      "after": {
+        "paths": [
+          "test-vectors/fixtures/compat/operation.concepts.v2-breaking.json"
+        ]
+      },
+      "expect": {
+        "compatible": false,
+        "problem_codes": [
+          "concept_id_changed",
+          "concept_id_reused",
+          "concept_kind_changed",
+          "concept_removed",
+          "concept_revived",
+          "definition_changed"
+        ]
+      }
+    },
+    {
+      "id": "compatible-evolution",
+      "op": "compat",
+      "registry": {
+        "paths": [
+          "examples/concepts"
+        ]
+      },
+      "after": {
+        "paths": [
+          "test-vectors/fixtures/compat/operation.concepts.v1.1-compatible.json"
+        ]
+      },
+      "expect": {
+        "compatible": true,
+        "problem_codes": []
+      }
+    }
+  ]
+}

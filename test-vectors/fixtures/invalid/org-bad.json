@@ -1,0 +1,86 @@
+{
+  "format": "terminology-core.dictionary/1",
+  "pack": "org.bad-sample.operation",
+  "version": "1.0.0",
+  "layer": "tenant",
+  "tenant": "org.bad-sample",
+  "labels": [
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "ja",
+      "value": "トレー\u0007ナー"
+    },
+    {
+      "concept": "operation.training.participant",
+      "locale": "ja",
+      "value": "‮者加参"
+    },
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja",
+      "value": "あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ"
+    },
+    {
+      "concept": "operation.assignment.status.open",
+      "locale": "ja",
+      "value": "ガ募集"
+    },
+    {
+      "concept": "operation.not_defined",
+      "locale": "ja",
+      "value": "未定義"
+    },
+    {
+      "concept": "operation.action.commit",
+      "locale": "ja",
+      "use": "noun",
+      "value": "コミット"
+    },
+    {
+      "concept": "operation.message.commitment_confirmed",
+      "locale": "ja",
+      "use": "message",
+      "value": "{actor}が{unknown}しました"
+    },
+    {
+      "concept": "operation.message.open_slots",
+      "locale": "ja",
+      "use": "message",
+      "form": "plural.other",
+      "value": "{count件"
+    },
+    {
+      "concept": "operation.training.session",
+      "locale": "jp_JP",
+      "value": "枠"
+    },
+    {
+      "concept": "operation.training",
+      "locale": "ja",
+      "value": " トレーニング"
+    },
+    {
+      "concept": "operation.training.plan",
+      "locale": "ja",
+      "value": ""
+    },
+    {
+      "concept": "operation.assignment",
+      "locale": "ja",
+      "use": "action",
+      "value": "割当"
+    },
+    {
+      "concept": "operation.chapter.meeting",
+      "locale": "ja",
+      "value": "例会"
+    }
+  ],
+  "aliases": [
+    {
+      "concept": "operation.training.role.trainer",
+      "locale": "ja",
+      "value": "x\u0000"
+    }
+  ]
+}

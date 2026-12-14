@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../docs/contracts/dictionary.schema.json",
+  "format": "terminology-core.dictionary/1",
+  "pack": "org.dna-sample.operation",
+  "version": "9.0.0",
+  "layer": "tenant",
+  "tenant": "org.harbor-sample",
+  "description": "Fictional: another tenant publishes a higher version of DNA's pack id.",
+  "labels": [
+    {
+      "concept": "operation.assignment.commitment",
+      "locale": "ja",
+      "value": "乗っ取り"
+    }
+  ]
+}

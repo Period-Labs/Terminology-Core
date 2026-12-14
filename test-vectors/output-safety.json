@@ -1,0 +1,157 @@
+{
+  "format": "terminology-core.vectors/1",
+  "description": "Message formatting and output safety.",
+  "registry": {
+    "config": "examples/terminology.config.json"
+  },
+  "cases": [
+    {
+      "id": "message-standard-en",
+      "op": "format",
+      "args": {
+        "concept": "operation.message.commitment_confirmed",
+        "locale": "en",
+        "params": {
+          "actor": "Sample Member A",
+          "role": "Trainer",
+          "session": "Sample A"
+        }
+      },
+      "expect": {
+        "text": "Sample Member A has taken on the Trainer role for “Sample A”.",
+        "parts.0.type": "param"
+      }
+    },
+    {
+      "id": "message-tenant-ja",
+      "op": "format",
+      "args": {
+        "concept": "operation.message.commitment_confirmed",
+        "tenant": "org.dna-sample",
+        "locale": "ja",
+        "params": {
+          "actor": "サンプルA",
+          "role": "トレーナー",
+          "session": "講座A"
+        }
+      },
+      "expect": {
+        "text": "サンプルAさんが「講座A」のトレーナーにコミットしました。",
+        "source.tenant": "org.dna-sample"
+      }
+    },
+    {
+      "id": "message-plural-en",
+      "op": "format",
+      "args": {
+        "concept": "operation.message.open_slots",
+        "locale": "en",
+        "params": {
+          "count": 1
+        },
+        "form": "plural",
+        "count": 1
+      },
+      "expect": {
+        "text": "There is 1 open slot."
+      }
+    },
+    {
+      "id": "message-plural-en-other",
+      "op": "format",
+      "args": {
+        "concept": "operation.message.open_slots",
+        "locale": "en",
+        "params": {
+          "count": 5
+        },
+        "form": "plural",
+        "count": 5
+      },
+      "expect": {
+        "text": "There are 5 open slots."
+      }
+    },
+    {
+      "id": "message-missing-param",
+      "op": "format",
+      "args": {
+        "concept": "operation.message.commitment_confirmed",
+        "locale": "en",
+        "params": {
+          "actor": "A"
+        }
+      },
+      "expect_error": "missing_param"
+    },
+    {
+      "id": "message-unknown-param",
+      "op": "format",
+      "args": {
+        "concept": "operation.message.commitment_confirmed",
+        "locale": "en",
+        "params": {
+          "actor": "Sample Member A",
+          "role": "Trainer",
+          "session": "Sample A",
+          "evil": "x"
+        }
+      },
+      "expect_error": "invalid_param"
+    },
+    {
+      "id": "message-param-control-char",
+      "op": "format",
+      "args": {
+        "concept": "operation.message.commitment_confirmed",
+        "locale": "en",
+        "params": {
+          "actor": "A‮B",
+          "role": "Trainer",
+          "session": "Sample A"
+        }
+      },
+      "expect_error": "invalid_param"
+    },
+    {
+      "id": "param-is-plain-text",
+      "description": "param values are never re-parsed as placeholders or markup",
+      "op": "format",
+      "args": {
+        "concept": "operation.message.commitment_confirmed",
+        "locale": "en",
+        "params": {
+          "actor": "{role}<img src=x>",
+          "role": "Trainer",
+          "session": "Sample A"
+        }
+      },
+      "expect": {
+        "text": "{role}<img src=x> has taken on the Trainer role for “Sample A”.",
+        "parts.0.text": "{role}<img src=x>"
+      }
+    },
+    {
+      "id": "label-with-markup-is-data",
+      "description": "returned verbatim as plain text; escaping is mandatory at output (see render)",
+      "op": "resolve",
+      "registry": {
+        "paths": [
+          "examples/concepts",
+          "examples/dictionaries",
+          "test-vectors/fixtures/invalid",
+          "test-vectors/fixtures/conflict",
+          "test-vectors/fixtures/unsafe"
+        ]
+      },
+      "args": {
+        "concept": "operation.training.role.trainer",
+        "tenant": "org.unsafe-sample",
+        "locale": "en"
+      },
+      "expect": {
+        "text": "<script>alert(1)</script>"
+      }
+    }
+  ]
+}
