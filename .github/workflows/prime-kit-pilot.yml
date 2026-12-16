@@ -1,0 +1,22 @@
+name: Prime Kit consumer pilot
+on:
+  push:
+    paths: ['examples/prime-kit/**', '.github/workflows/prime-kit-pilot.yml']
+  pull_request:
+    paths: ['examples/prime-kit/**', '.github/workflows/prime-kit-pilot.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+        working-directory: examples/prime-kit
+      - run: composer test
+        working-directory: examples/prime-kit
